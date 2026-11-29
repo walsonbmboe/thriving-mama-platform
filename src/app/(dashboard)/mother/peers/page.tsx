@@ -1,31 +1,514 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import { mockPeerMatches, mockPeerConnections, mockPeerMessages } from "@/lib/mock-data/peers";
+import { CHALLENGES, COUNTRIES } from "@/app/onboarding/types";
+import {
+  peersApi,
+  PeerApiError,
+  type PeerConnection,
+  type PeerMatch,
+  type PeerMessage,
+  type ReportReason,
+} from "@/lib/peers/api";
+
+// ---------- Labels ----------
+
+const STAGE_LABELS: Record<string, string> = {
+  pregnant: "Pregnant",
+  "0-3m": "Baby 0-3 months",
+  "3-6m": "Baby 3-6 months",
+  "6-12m": "Baby 6-12 months",
+  "12m+": "Baby 12+ months",
+};
+
+const LANGUAGE_LABELS: Record<string, string> = { en: "English", fr: "French", pcm: "Pidgin" };
+
+const REPORT_REASONS: { id: ReportReason; label: string }[] = [
+  { id: "harassment", label: "Harassment or bullying" },
+  { id: "inappropriate", label: "Inappropriate or offensive messages" },
+  { id: "spam", label: "Spam or selling something" },
+  { id: "contact_sharing", label: "Asking for or sharing contact details" },
+  { id: "safety_concern", label: "I'm worried about her safety" },
+  { id: "other", label: "Something else" },
+];
+
+const GUIDELINES = [
+  "Be kind and respectful. Every mother's journey is different.",
+  "Share experiences, not medical advice. For health questions, speak to a doctor or counselor.",
+  "Keep conversations here. Don't share phone numbers, emails, social media or home addresses.",
+  "Keep what other mothers tell you private.",
+  "If someone is in danger, encourage them to use Crisis Support or call emergency services.",
+  "Use Block or Report if anyone makes you feel uncomfortable or unsafe.",
+];
+
+const challengeLabel = (id: string) => CHALLENGES.find((c) => c.id === id)?.label ?? id;
+const countryName = (code: string) =>
+  code && code !== "XX" ? COUNTRIES.find((c) => c.code === code)?.name ?? "" : "";
+const initials = (name: string) =>
+  name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .replace(".", "")
+    .slice(0, 2)
+    .toUpperCase();
+const formatTime = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+};
+const errorText = (err: unknown) =>
+  err instanceof Error ? err.message : "Something went wrong. Please try again.";
+
+// ---------- Demo data (only used by `npm run dev` when the function isn't running) ----------
+
+const DEMO_LANG: Record<string, string> = { French: "fr", English: "en", Pidgin: "pcm" };
+const DEMO_MATCHES: PeerMatch[] = mockPeerMatches.map((m, i) => ({
+  peerId: m.id,
+  displayName: m.name,
+  babyStage: ["3-6m", "0-3m", "3-6m"][i] ?? "0-3m",
+  language: DEMO_LANG[m.language] ?? "en",
+  countryCode: "XX",
+  challenges: m.challenges,
+  matchScore: m.matchScore,
+}));
+const DEMO_CONNECTIONS: PeerConnection[] = mockPeerConnections.map((c) => ({
+  connectionId: c.threadId,
+  status: "accepted",
+  direction: "outgoing",
+  peerId: c.peerId,
+  peerName: c.peerName,
+  peerBabyStage: "3-6m",
+  lastMessage: c.lastMessage ?? null,
+  lastMessageAt: c.lastMessageAt ?? null,
+  createdAt: c.lastMessageAt ?? "",
+}));
+const DEMO_MESSAGES: PeerMessage[] = mockPeerMessages.map((m) => ({
+  id: m.id,
+  isMine: m.senderId === "user-001",
+  senderId: m.senderId,
+  content: m.content,
+  createdAt: m.createdAt,
+}));
+
+// ---------- Page ----------
+
+type Mode = "loading" | "join" | "ready" | "error";
+type Notice = { kind: "success" | "warning" | "error"; text: string } | null;
+
+const MESSAGE_POLL_MS = 10000;
 
 export default function PeersPage() {
-  const [activeTab, setActiveTab] = useState<"connections" | "matches">("connections");
-  const [selectedThread, setSelectedThread] = useState<string | null>("thread-001");
-  const [newMessage, setNewMessage] = useState("");
+  const [mode, setMode] = useState<Mode>("loading");
+  const [demo, setDemo] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joining, setJoining] = useState(false);
 
-  const handleSendMessage = () => {
-    if (!newMessage.trim()) return;
-    setNewMessage("");
+  const [activeTab, setActiveTab] = useState<"connections" | "matches">("connections");
+  const [matches, setMatches] = useState<PeerMatch[]>([]);
+  const [connections, setConnections] = useState<PeerConnection[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<PeerMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
+
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<ReportReason | "">("");
+  const [reportDetails, setReportDetails] = useState("");
+  const [alsoBlock, setAlsoBlock] = useState(false);
+  const [reporting, setReporting] = useState(false);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const selected = connections.find((c) => c.connectionId === selectedId) ?? null;
+  const incoming = connections.filter((c) => c.status === "pending" && c.direction === "incoming");
+  const outgoing = connections.filter((c) => c.status === "pending" && c.direction === "outgoing");
+  const active = connections.filter((c) => c.status === "accepted");
+
+  const enterDemo = () => {
+    setDemo(true);
+    setMatches(DEMO_MATCHES);
+    setConnections(DEMO_CONNECTIONS);
+    setSelectedId(DEMO_CONNECTIONS[0]?.connectionId ?? null);
+    setMode("ready");
   };
+
+  const refreshAll = useCallback(async () => {
+    const [m, c] = await Promise.all([peersApi.matches(), peersApi.connections()]);
+    setMatches(m.matches);
+    setConnections(c.connections);
+  }, []);
+
+  // First load: is she already in peer support?
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { profile } = await peersApi.profile();
+        if (cancelled) return;
+        if (!profile || !profile.is_active) {
+          setMode("join");
+          return;
+        }
+        await refreshAll();
+        if (!cancelled) setMode("ready");
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof PeerApiError && err.unavailable && process.env.NODE_ENV === "development") {
+          enterDemo();
+          return;
+        }
+        setPageError(errorText(err));
+        setMode("error");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshAll]);
+
+  // Load the open conversation, then check for new messages every 10 seconds.
+  useEffect(() => {
+    if (!selected || selected.status !== "accepted") {
+      setMessages([]);
+      return;
+    }
+    if (demo) {
+      setMessages(selected.connectionId === DEMO_CONNECTIONS[0]?.connectionId ? DEMO_MESSAGES : []);
+      return;
+    }
+
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await peersApi.messages(selected.connectionId);
+        if (!cancelled) setMessages(res.messages);
+      } catch (err) {
+        if (!cancelled) setNotice({ kind: "error", text: errorText(err) });
+      }
+    };
+    load();
+    const timer = setInterval(load, MESSAGE_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+    // Only re-run when the open conversation changes, not on every list refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.connectionId, selected?.status, demo]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages.length]);
+
+  const demoNotice = () =>
+    setNotice({
+      kind: "warning",
+      text: "Demo mode: this isn't saved. Run `netlify dev` to use the real peer service.",
+    });
+
+  // Runs an action, shows any error, and refreshes the lists afterwards.
+  const runAction = async (key: string, action: () => Promise<unknown>, successText?: string) => {
+    if (demo) return demoNotice();
+    setBusy(key);
+    setNotice(null);
+    try {
+      await action();
+      await refreshAll();
+      if (successText) setNotice({ kind: "success", text: successText });
+    } catch (err) {
+      setNotice({ kind: "error", text: errorText(err) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // ---------- Handlers ----------
+
+  const handleJoin = async () => {
+    setJoining(true);
+    setJoinError(null);
+    try {
+      await peersApi.join();
+      await refreshAll();
+      setActiveTab("matches");
+      setMode("ready");
+    } catch (err) {
+      setJoinError(errorText(err));
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const handleConnect = (peer: PeerMatch) =>
+    runAction(
+      `connect-${peer.peerId}`,
+      () => peersApi.connect(peer.peerId),
+      `Request sent to ${peer.displayName}. You can chat once she accepts.`
+    );
+
+  const handleRespond = (conn: PeerConnection, accept: boolean) =>
+    runAction(
+      `respond-${conn.connectionId}`,
+      async () => {
+        await peersApi.respond(conn.connectionId, accept);
+        if (accept) setSelectedId(conn.connectionId);
+      },
+      accept ? `You're now connected with ${conn.peerName}.` : undefined
+    );
+
+  const handleEnd = (conn: PeerConnection) => {
+    const question =
+      conn.status === "pending"
+        ? `Cancel your request to ${conn.peerName}?`
+        : `End your connection with ${conn.peerName}? You won't be able to message each other.`;
+    if (!window.confirm(question)) return;
+    runAction(`end-${conn.connectionId}`, async () => {
+      await peersApi.end(conn.connectionId);
+      if (selectedId === conn.connectionId) setSelectedId(null);
+    });
+  };
+
+  const handleBlock = (conn: PeerConnection) => {
+    if (
+      !window.confirm(
+        `Block ${conn.peerName}? You won't see each other in matches and can't message each other. She won't be told.`
+      )
+    )
+      return;
+    runAction(
+      `block-${conn.peerId}`,
+      async () => {
+        await peersApi.block(conn.peerId);
+        setSelectedId(null);
+      },
+      `${conn.peerName} has been blocked.`
+    );
+  };
+
+  const handleSend = async () => {
+    const content = draft.trim();
+    if (!content || !selected || sending) return;
+    if (demo) {
+      setMessages((prev) => [
+        ...prev,
+        { id: `demo-${Date.now()}`, isMine: true, senderId: "me", content, createdAt: new Date().toISOString() },
+      ]);
+      setDraft("");
+      return;
+    }
+
+    setSending(true);
+    setNotice(null);
+    try {
+      const res = await peersApi.send(selected.connectionId, content);
+      if (res.blocked || !res.message) {
+        // Keep her text so she can edit out the contact details.
+        setNotice({ kind: "warning", text: res.error || "This message could not be sent." });
+        return;
+      }
+      setMessages((prev) => [...prev, res.message as PeerMessage]);
+      setConnections((prev) =>
+        prev.map((c) =>
+          c.connectionId === selected.connectionId
+            ? { ...c, lastMessage: content, lastMessageAt: res.message!.createdAt }
+            : c
+        )
+      );
+      setDraft("");
+    } catch (err) {
+      setNotice({ kind: "error", text: errorText(err) });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const openReport = () => {
+    setReportReason("");
+    setReportDetails("");
+    setAlsoBlock(false);
+    setReportOpen(true);
+  };
+
+  const handleReport = async () => {
+    if (!selected || !reportReason) return;
+    if (demo) {
+      setReportOpen(false);
+      return demoNotice();
+    }
+    setReporting(true);
+    try {
+      await peersApi.report({
+        peerId: selected.peerId,
+        reason: reportReason,
+        details: reportDetails.trim() || undefined,
+        connectionId: selected.connectionId,
+      });
+      if (alsoBlock) {
+        await peersApi.block(selected.peerId);
+        setSelectedId(null);
+        await refreshAll();
+      }
+      setReportOpen(false);
+      setNotice({
+        kind: "success",
+        text: "Thank you for telling us. Our team will review this report.",
+      });
+    } catch (err) {
+      setNotice({ kind: "error", text: errorText(err) });
+    } finally {
+      setReporting(false);
+    }
+  };
+
+  const handleLeave = () => {
+    if (
+      !window.confirm(
+        "Pause peer support? You'll be hidden from new matches. You can join again at any time."
+      )
+    )
+      return;
+    if (demo) return demoNotice();
+    peersApi
+      .leave()
+      .then(() => {
+        setMatches([]);
+        setConnections([]);
+        setSelectedId(null);
+        setMode("join");
+      })
+      .catch((err) => setNotice({ kind: "error", text: errorText(err) }));
+  };
+
+  // ---------- Render ----------
+
+  const header = (
+    <div className="mb-8">
+      <h1 className="font-heading text-2xl font-bold text-warm-gray-900">Peer Connections</h1>
+      <p className="text-sm text-warm-gray-500">
+        Connect with mothers who understand your journey. You are not alone.
+      </p>
+    </div>
+  );
+
+  const guidelinesList = (
+    <ul className="space-y-2">
+      {GUIDELINES.map((rule) => (
+        <li key={rule} className="flex gap-2 text-sm text-warm-gray-700">
+          <span className="text-primary-500 font-bold" aria-hidden="true">
+            &bull;
+          </span>
+          <span>{rule}</span>
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (mode === "loading") {
+    return (
+      <div>
+        {header}
+        <Card>
+          <p className="text-sm text-warm-gray-500">Loading peer support...</p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (mode === "error") {
+    return (
+      <div>
+        {header}
+        <Card className="border-red-200 bg-red-50">
+          <p className="text-sm text-red-700">{pageError}</p>
+          <Button size="sm" variant="outline" className="mt-4" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
+  if (mode === "join") {
+    return (
+      <div>
+        {header}
+        <Card className="max-w-2xl">
+          <h2 className="font-heading text-lg font-bold text-warm-gray-900 mb-2">
+            Join peer support
+          </h2>
+          <p className="text-sm text-warm-gray-600 mb-4">
+            We&apos;ll match you with mothers at a similar stage, who speak your language, and who
+            face similar challenges. Other mothers will only see your first name and last initial,
+            your baby&apos;s stage, your language and your challenges. They will never see your
+            email or phone number.
+          </p>
+          <div className="rounded-xl bg-secondary-50 border border-secondary-200 p-4 mb-4">
+            <h3 className="font-semibold text-warm-gray-800 mb-2">Community guidelines</h3>
+            {guidelinesList}
+          </div>
+          {joinError && (
+            <div className="rounded-xl bg-red-50 border border-red-200 p-3 mb-4 text-sm text-red-700">
+              {joinError}
+              {joinError.toLowerCase().includes("onboarding") && (
+                <>
+                  {" "}
+                  <Link href="/onboarding" className="font-semibold underline">
+                    Finish onboarding
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+          <Button onClick={handleJoin} isLoading={joining}>
+            I agree, join peer support
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="font-heading text-2xl font-bold text-warm-gray-900">Peer Connections</h1>
-        <p className="text-sm text-warm-gray-500">
-          Connect with mothers who understand your journey. You are not alone.
-        </p>
-      </div>
+      {header}
+
+      {demo && (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          Demo mode: showing sample data because the peer service isn&apos;t running locally.
+        </div>
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          className={`mb-4 flex items-start justify-between gap-3 rounded-xl border p-3 text-sm ${
+            notice.kind === "success"
+              ? "border-green-200 bg-green-50 text-green-800"
+              : notice.kind === "warning"
+                ? "border-amber-200 bg-amber-50 text-amber-800"
+                : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          <span>{notice.text}</span>
+          <button
+            onClick={() => setNotice(null)}
+            className="font-bold opacity-60 hover:opacity-100"
+            aria-label="Dismiss message"
+          >
+            &times;
+          </button>
+        </div>
+      )}
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-wrap items-center gap-2 mb-6">
         <button
           onClick={() => setActiveTab("connections")}
           className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
@@ -34,7 +517,12 @@ export default function PeersPage() {
               : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"
           }`}
         >
-          My Connections ({mockPeerConnections.length})
+          My Connections ({active.length})
+          {incoming.length > 0 && (
+            <span className="ml-2 rounded-full bg-accent-500 px-2 py-0.5 text-xs text-white">
+              {incoming.length} new
+            </span>
+          )}
         </button>
         <button
           onClick={() => setActiveTab("matches")}
@@ -46,118 +534,318 @@ export default function PeersPage() {
         >
           Find Peers
         </button>
+        <button
+          onClick={handleLeave}
+          className="ml-auto text-xs text-warm-gray-500 underline hover:text-warm-gray-700"
+        >
+          Pause peer support
+        </button>
       </div>
 
       {activeTab === "matches" ? (
         <div>
           <Card className="mb-4 bg-secondary-50 border-secondary-200">
-            <p className="text-sm text-warm-gray-600">
-              <strong>Community Guidelines:</strong> Be kind, respectful, and supportive.
-              Never share medical advice. If you or someone you&apos;re talking to is in crisis,
-              encourage them to use the AI Coach or call emergency services.
-            </p>
+            <h2 className="font-semibold text-warm-gray-800 mb-2">Community guidelines</h2>
+            {guidelinesList}
           </Card>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {mockPeerMatches.map((match) => (
-              <Card key={match.id}>
-                <div className="text-center">
-                  <div className="w-14 h-14 mx-auto mb-3 bg-gradient-to-br from-secondary-300 to-primary-300 rounded-full flex items-center justify-center">
-                    <span className="text-white font-bold">{match.name.split(" ").map(n => n[0]).join("")}</span>
+
+          {matches.length === 0 ? (
+            <Card>
+              <p className="text-sm text-warm-gray-600">
+                No new matches right now. More mothers are joining every day, so please check back
+                soon.
+              </p>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {matches.map((match) => (
+                <Card key={match.peerId}>
+                  <div className="text-center">
+                    <div className="w-14 h-14 mx-auto mb-3 bg-gradient-to-br from-secondary-300 to-primary-300 rounded-full flex items-center justify-center">
+                      <span className="text-white font-bold">{initials(match.displayName)}</span>
+                    </div>
+                    <h3 className="font-semibold text-warm-gray-800">{match.displayName}</h3>
+                    <p className="text-xs text-warm-gray-500 mt-1">
+                      {STAGE_LABELS[match.babyStage] ?? ""}
+                      {LANGUAGE_LABELS[match.language] ? ` · ${LANGUAGE_LABELS[match.language]}` : ""}
+                      {countryName(match.countryCode) ? ` · ${countryName(match.countryCode)}` : ""}
+                    </p>
+                    <div className="flex flex-wrap gap-1 justify-center mt-2">
+                      {match.challenges.map((challenge) => (
+                        <span
+                          key={challenge}
+                          className="px-2 py-0.5 bg-warm-gray-100 text-warm-gray-600 text-xs rounded-full"
+                        >
+                          {challengeLabel(challenge)}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex items-center justify-center gap-1">
+                      <span className="text-xs text-warm-gray-500">Match:</span>
+                      <span className="text-xs font-bold text-primary-600">{match.matchScore}%</span>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-3 w-full"
+                      isLoading={busy === `connect-${match.peerId}`}
+                      onClick={() => handleConnect(match)}
+                    >
+                      Connect
+                    </Button>
                   </div>
-                  <h3 className="font-semibold text-warm-gray-800">{match.name}</h3>
-                  <p className="text-xs text-warm-gray-500 mt-1">Baby: {match.babyAge} old</p>
-                  <div className="flex flex-wrap gap-1 justify-center mt-2">
-                    {match.challenges.map((challenge) => (
-                      <span key={challenge} className="px-2 py-0.5 bg-warm-gray-100 text-warm-gray-600 text-xs rounded-full">
-                        {challenge}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-3 flex items-center justify-center gap-1">
-                    <span className="text-xs text-warm-gray-500">Match:</span>
-                    <span className="text-xs font-bold text-primary-600">{match.matchScore}%</span>
-                  </div>
-                  <Button variant="outline" size="sm" className="mt-3 w-full">
-                    Connect
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Connections List */}
-          <Card className="lg:col-span-1 p-0">
-            <div className="p-4 border-b border-warm-gray-100">
-              <h2 className="font-semibold text-warm-gray-800">Messages</h2>
-            </div>
-            <div className="divide-y divide-warm-gray-50">
-              {mockPeerConnections.map((conn) => (
-                <button
-                  key={conn.id}
-                  onClick={() => setSelectedThread(conn.threadId)}
-                  className={`w-full text-left p-4 transition-colors ${
-                    selectedThread === conn.threadId ? "bg-primary-50" : "hover:bg-warm-gray-50"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-secondary-100 rounded-full flex items-center justify-center">
-                      <span className="text-sm font-bold text-secondary-700">
-                        {conn.peerName.split(" ").map(n => n[0]).join("")}
-                      </span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-warm-gray-800 text-sm">{conn.peerName}</p>
-                      <p className="text-xs text-warm-gray-500 truncate">{conn.lastMessage}</p>
+          {/* Left column: requests and conversations */}
+          <Card className="lg:col-span-1" padding="sm">
+            {incoming.length > 0 && (
+              <div className="border-b border-warm-gray-100 pb-3 mb-3">
+                <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">Requests for you</h2>
+                {incoming.map((conn) => (
+                  <div key={conn.connectionId} className="rounded-xl bg-primary-50 p-3 mb-2">
+                    <p className="font-semibold text-warm-gray-800 text-sm">{conn.peerName}</p>
+                    <p className="text-xs text-warm-gray-500 mb-2">
+                      {STAGE_LABELS[conn.peerBabyStage] ?? ""} · wants to connect
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        isLoading={busy === `respond-${conn.connectionId}`}
+                        onClick={() => handleRespond(conn, true)}
+                      >
+                        Accept
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy === `respond-${conn.connectionId}`}
+                        onClick={() => handleRespond(conn, false)}
+                      >
+                        Decline
+                      </Button>
                     </div>
                   </div>
-                </button>
-              ))}
-            </div>
-          </Card>
-
-          {/* Chat Thread */}
-          <Card className="lg:col-span-2 flex flex-col p-0 h-[500px]">
-            <div className="p-4 border-b border-warm-gray-100 flex items-center gap-3">
-              <div className="w-8 h-8 bg-secondary-100 rounded-full flex items-center justify-center">
-                <span className="text-xs font-bold text-secondary-700">FN</span>
+                ))}
               </div>
-              <span className="font-semibold text-warm-gray-800">Fatima N.</span>
-            </div>
+            )}
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {mockPeerMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex ${msg.senderId === "user-001" ? "justify-end" : "justify-start"}`}
-                >
-                  <div
-                    className={`max-w-[75%] rounded-2xl px-4 py-2 ${
-                      msg.senderId === "user-001"
-                        ? "bg-primary-500 text-white rounded-br-sm"
-                        : "bg-warm-gray-100 text-warm-gray-800 rounded-bl-sm"
+            <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">Messages</h2>
+            {active.length === 0 ? (
+              <p className="text-xs text-warm-gray-500 mb-2">
+                No conversations yet.{" "}
+                <button className="text-primary-600 underline" onClick={() => setActiveTab("matches")}>
+                  Find peers
+                </button>
+              </p>
+            ) : (
+              <div className="divide-y divide-warm-gray-50">
+                {active.map((conn) => (
+                  <button
+                    key={conn.connectionId}
+                    onClick={() => {
+                      setSelectedId(conn.connectionId);
+                      setNotice(null);
+                    }}
+                    className={`w-full text-left p-3 rounded-lg transition-colors ${
+                      selectedId === conn.connectionId ? "bg-primary-50" : "hover:bg-warm-gray-50"
                     }`}
                   >
-                    <p className="text-sm">{msg.content}</p>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-secondary-100 rounded-full flex items-center justify-center shrink-0">
+                        <span className="text-sm font-bold text-secondary-700">
+                          {initials(conn.peerName)}
+                        </span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-warm-gray-800 text-sm">{conn.peerName}</p>
+                        <p className="text-xs text-warm-gray-500 truncate">
+                          {conn.lastMessage ?? "Say hello!"}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {outgoing.length > 0 && (
+              <div className="border-t border-warm-gray-100 pt-3 mt-3">
+                <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">Waiting for reply</h2>
+                {outgoing.map((conn) => (
+                  <div key={conn.connectionId} className="flex items-center justify-between py-1">
+                    <span className="text-sm text-warm-gray-700">{conn.peerName}</span>
+                    <button
+                      className="text-xs text-warm-gray-500 underline hover:text-warm-gray-700"
+                      disabled={busy === `end-${conn.connectionId}`}
+                      onClick={() => handleEnd(conn)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* Right column: the open conversation */}
+          <Card className="lg:col-span-2 flex flex-col h-[520px]" padding="sm">
+            {!selected || selected.status !== "accepted" ? (
+              <div className="flex-1 flex items-center justify-center text-sm text-warm-gray-500 text-center px-6">
+                Choose a conversation to start chatting.
+              </div>
+            ) : (
+              <>
+                <div className="pb-3 border-b border-warm-gray-100 flex flex-wrap items-center gap-3">
+                  <div className="w-8 h-8 bg-secondary-100 rounded-full flex items-center justify-center">
+                    <span className="text-xs font-bold text-secondary-700">
+                      {initials(selected.peerName)}
+                    </span>
+                  </div>
+                  <span className="font-semibold text-warm-gray-800">{selected.peerName}</span>
+                  <div className="ml-auto flex gap-1">
+                    <Button size="sm" variant="ghost" onClick={openReport}>
+                      Report
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      isLoading={busy === `block-${selected.peerId}`}
+                      onClick={() => handleBlock(selected)}
+                    >
+                      Block
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      isLoading={busy === `end-${selected.connectionId}`}
+                      onClick={() => handleEnd(selected)}
+                    >
+                      End
+                    </Button>
                   </div>
                 </div>
-              ))}
-            </div>
 
-            <div className="border-t border-warm-gray-100 p-4">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder="Type a message..."
-                  className="flex-1 px-4 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm"
-                  aria-label="Peer message input"
-                  onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-                />
-                <Button size="sm" onClick={handleSendMessage}>Send</Button>
-              </div>
+                <div className="flex-1 overflow-y-auto py-4 space-y-3">
+                  {messages.length === 0 && (
+                    <p className="text-center text-sm text-warm-gray-500">
+                      You&apos;re connected! Say hello to {selected.peerName}.
+                    </p>
+                  )}
+                  {messages.map((msg) => (
+                    <div key={msg.id} className={`flex ${msg.isMine ? "justify-end" : "justify-start"}`}>
+                      <div
+                        className={`max-w-[75%] rounded-2xl px-4 py-2 ${
+                          msg.isMine
+                            ? "bg-primary-500 text-white rounded-br-sm"
+                            : "bg-warm-gray-100 text-warm-gray-800 rounded-bl-sm"
+                        }`}
+                      >
+                        <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
+                        <p
+                          className={`mt-1 text-[10px] ${
+                            msg.isMine ? "text-primary-100" : "text-warm-gray-400"
+                          }`}
+                        >
+                          {formatTime(msg.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  <div ref={messagesEndRef} />
+                </div>
+
+                <div className="border-t border-warm-gray-100 pt-3">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={draft}
+                      maxLength={2000}
+                      onChange={(e) => setDraft(e.target.value)}
+                      placeholder="Type a message..."
+                      className="flex-1 px-4 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm"
+                      aria-label="Peer message input"
+                      onKeyDown={(e) => e.key === "Enter" && handleSend()}
+                    />
+                    <Button size="sm" onClick={handleSend} isLoading={sending} disabled={!draft.trim()}>
+                      Send
+                    </Button>
+                  </div>
+                  <p className="mt-2 text-xs text-warm-gray-400">
+                    For your safety, please don&apos;t share phone numbers, emails or social media.
+                    If you feel unsafe, visit{" "}
+                    <Link href="/mother/crisis-support" className="underline">
+                      Crisis Support
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* Report dialog */}
+      {reportOpen && selected && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-title"
+        >
+          <Card className="w-full max-w-md">
+            <h2 id="report-title" className="font-heading text-lg font-bold text-warm-gray-900 mb-1">
+              Report {selected.peerName}
+            </h2>
+            <p className="text-sm text-warm-gray-500 mb-4">
+              Your report is private. {selected.peerName} won&apos;t know who reported her.
+            </p>
+            <fieldset className="space-y-2 mb-4">
+              <legend className="sr-only">Reason</legend>
+              {REPORT_REASONS.map((r) => (
+                <label key={r.id} className="flex items-center gap-2 text-sm text-warm-gray-700">
+                  <input
+                    type="radio"
+                    name="report-reason"
+                    value={r.id}
+                    checked={reportReason === r.id}
+                    onChange={() => setReportReason(r.id)}
+                  />
+                  {r.label}
+                </label>
+              ))}
+            </fieldset>
+            <textarea
+              value={reportDetails}
+              onChange={(e) => setReportDetails(e.target.value)}
+              maxLength={1000}
+              rows={3}
+              placeholder="Anything else you'd like us to know? (optional)"
+              className="w-full px-3 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm mb-3"
+              aria-label="Report details"
+            />
+            <label className="flex items-center gap-2 text-sm text-warm-gray-700 mb-4">
+              <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} />
+              Also block {selected.peerName}
+            </label>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setReportOpen(false)} disabled={reporting}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={handleReport}
+                isLoading={reporting}
+                disabled={!reportReason}
+              >
+                Send report
+              </Button>
             </div>
           </Card>
         </div>
