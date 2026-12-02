@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS peer_profiles (
     CHECK (language IN ('en', 'fr', 'pcm')),
   country_code            TEXT NOT NULL DEFAULT 'XX',
   challenges              TEXT[] NOT NULL DEFAULT '{}',
+  about_me                TEXT CONSTRAINT peer_profiles_about_me_length
+                            CHECK (about_me IS NULL OR char_length(about_me) <= 200),
   is_active               BOOLEAN NOT NULL DEFAULT TRUE,  -- false = hidden from matching
   guidelines_accepted_at  TIMESTAMPTZ NOT NULL,           -- must accept community guidelines
   created_at              TIMESTAMPTZ NOT NULL DEFAULT now(),

@@ -74,6 +74,7 @@ interface ViewedPeer {
   language: string;
   countryCode: string;
   challenges: string[];
+  aboutMe: string | null;
   /** Where she opened it from, so we can show the right buttons. */
   source: { kind: "match"; match: PeerMatch } | { kind: "connection"; conn: PeerConnection };
 }
@@ -83,7 +84,10 @@ interface MyDetails {
   language: string;
   countryCode: string;
   challenges: string[];
+  aboutMe: string | null;
 }
+
+const MAX_ABOUT_ME = 200;
 
 /** What the two mothers share, plus the same score the server uses for matching. */
 function compareWithMe(peer: ViewedPeer, me: MyDetails | null) {
@@ -114,6 +118,7 @@ const profileToDetails = (p: PeerProfile | null): MyDetails | null =>
         language: p.language,
         countryCode: p.country_code,
         challenges: p.challenges ?? [],
+        aboutMe: p.about_me ?? null,
       }
     : null;
 
@@ -127,6 +132,7 @@ const DEMO_MATCHES: PeerMatch[] = mockPeerMatches.map((m, i) => ({
   language: DEMO_LANG[m.language] ?? "en",
   countryCode: "XX",
   challenges: m.challenges,
+  aboutMe: i === 0 ? "First-time mum. Nights are hard, but I'm learning every day." : null,
   matchScore: m.matchScore,
 }));
 const DEMO_CONNECTIONS: PeerConnection[] = mockPeerConnections.map((c) => ({
@@ -139,6 +145,7 @@ const DEMO_CONNECTIONS: PeerConnection[] = mockPeerConnections.map((c) => ({
   peerLanguage: "fr",
   peerCountryCode: "CM",
   peerChallenges: ["sleep", "anxiety", "loneliness"],
+  peerAboutMe: "Mum of two. Happy to share what helped me with sleep.",
   lastMessage: c.lastMessage ?? null,
   lastMessageAt: c.lastMessageAt ?? null,
   createdAt: c.lastMessageAt ?? "",
@@ -178,6 +185,12 @@ export default function PeersPage() {
   const [myDetails, setMyDetails] = useState<MyDetails | null>(null);
   const [viewing, setViewing] = useState<ViewedPeer | null>(null);
 
+  // "About me": typed on the join screen, or edited later.
+  const [aboutDraft, setAboutDraft] = useState("");
+  const [editAboutOpen, setEditAboutOpen] = useState(false);
+  const [editAboutError, setEditAboutError] = useState<string | null>(null);
+  const [savingAbout, setSavingAbout] = useState(false);
+
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<ReportReason | "">("");
   const [reportDetails, setReportDetails] = useState("");
@@ -193,7 +206,13 @@ export default function PeersPage() {
 
   const enterDemo = () => {
     setDemo(true);
-    setMyDetails({ babyStage: "3-6m", language: "fr", countryCode: "CM", challenges: ["sleep", "anxiety"] });
+    setMyDetails({
+      babyStage: "3-6m",
+      language: "fr",
+      countryCode: "CM",
+      challenges: ["sleep", "anxiety"],
+      aboutMe: null,
+    });
     setMatches(DEMO_MATCHES);
     setConnections(DEMO_CONNECTIONS);
     setSelectedId(DEMO_CONNECTIONS[0]?.connectionId ?? null);
@@ -297,7 +316,7 @@ export default function PeersPage() {
     setJoining(true);
     setJoinError(null);
     try {
-      await peersApi.join();
+      await peersApi.join(aboutDraft.trim() || undefined);
       const { profile } = await peersApi.profile();
       setMyDetails(profileToDetails(profile));
       await refreshAll();
@@ -450,6 +469,32 @@ export default function PeersPage() {
       .catch((err) => setNotice({ kind: "error", text: errorText(err) }));
   };
 
+  const openEditAbout = () => {
+    setAboutDraft(myDetails?.aboutMe ?? "");
+    setEditAboutError(null);
+    setEditAboutOpen(true);
+  };
+
+  const handleSaveAbout = async () => {
+    if (demo) {
+      setEditAboutOpen(false);
+      return demoNotice();
+    }
+    setSavingAbout(true);
+    setEditAboutError(null);
+    try {
+      const res = await peersApi.updateAbout(aboutDraft);
+      setMyDetails((prev) => (prev ? { ...prev, aboutMe: res.aboutMe } : prev));
+      setEditAboutOpen(false);
+      setNotice({ kind: "success", text: "Your profile has been updated." });
+    } catch (err) {
+      // e.g. she included a phone number: keep the dialog open so she can fix it.
+      setEditAboutError(errorText(err));
+    } finally {
+      setSavingAbout(false);
+    }
+  };
+
   const viewMatch = (match: PeerMatch) =>
     setViewing({
       name: match.displayName,
@@ -457,6 +502,7 @@ export default function PeersPage() {
       language: match.language,
       countryCode: match.countryCode,
       challenges: match.challenges,
+      aboutMe: match.aboutMe ?? null,
       source: { kind: "match", match },
     });
 
@@ -467,6 +513,7 @@ export default function PeersPage() {
       language: conn.peerLanguage,
       countryCode: conn.peerCountryCode,
       challenges: conn.peerChallenges ?? [],
+      aboutMe: conn.peerAboutMe ?? null,
       source: { kind: "connection", conn },
     });
 
@@ -537,6 +584,22 @@ export default function PeersPage() {
             <h3 className="font-semibold text-warm-gray-800 mb-2">Community guidelines</h3>
             {guidelinesList}
           </div>
+          <label htmlFor="about-me-join" className="block text-sm font-semibold text-warm-gray-800 mb-1">
+            About me <span className="font-normal text-warm-gray-500">(optional)</span>
+          </label>
+          <textarea
+            id="about-me-join"
+            value={aboutDraft}
+            onChange={(e) => setAboutDraft(e.target.value)}
+            maxLength={MAX_ABOUT_ME}
+            rows={2}
+            placeholder="e.g. First-time mum, finding the nights hard."
+            className="w-full px-3 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm"
+          />
+          <p className="text-xs text-warm-gray-400 mb-4">
+            {aboutDraft.length}/{MAX_ABOUT_ME} · Please don&apos;t include phone numbers, emails or
+            social media.
+          </p>
           {joinError && (
             <div className="rounded-xl bg-red-50 border border-red-200 p-3 mb-4 text-sm text-red-700">
               {joinError}
@@ -618,8 +681,14 @@ export default function PeersPage() {
           Find Peers
         </button>
         <button
+          onClick={openEditAbout}
+          className="ml-auto text-xs text-primary-600 underline hover:text-primary-700"
+        >
+          Edit my profile
+        </button>
+        <button
           onClick={handleLeave}
-          className="ml-auto text-xs text-warm-gray-500 underline hover:text-warm-gray-700"
+          className="text-xs text-warm-gray-500 underline hover:text-warm-gray-700"
         >
           Pause peer support
         </button>
@@ -959,6 +1028,12 @@ export default function PeersPage() {
                   )}
                 </div>
 
+                {viewing.aboutMe && (
+                  <p className="mt-4 text-center text-sm italic text-warm-gray-700">
+                    &ldquo;{viewing.aboutMe}&rdquo;
+                  </p>
+                )}
+
                 {(inCommon.length > 0 || sharedChallenges.length > 0) && (
                   <div className="mt-5 rounded-xl bg-primary-50 p-4">
                     <h3 className="text-sm font-semibold text-warm-gray-800 mb-2">You both</h3>
@@ -1049,6 +1124,52 @@ export default function PeersPage() {
             </div>
           );
         })()}
+
+      {/* Edit "About me" dialog */}
+      {editAboutOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-about-title"
+        >
+          <Card className="w-full max-w-md">
+            <h2 id="edit-about-title" className="font-heading text-lg font-bold text-warm-gray-900 mb-1">
+              About me
+            </h2>
+            <p className="text-sm text-warm-gray-500 mb-3">
+              A sentence or two that helps other mothers get to know you. Your baby&apos;s stage,
+              language, country and challenges come from your onboarding answers.
+            </p>
+            <textarea
+              value={aboutDraft}
+              onChange={(e) => setAboutDraft(e.target.value)}
+              maxLength={MAX_ABOUT_ME}
+              rows={3}
+              placeholder="e.g. First-time mum, finding the nights hard."
+              className="w-full px-3 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm"
+              aria-label="About me"
+            />
+            <p className="text-xs text-warm-gray-400 mb-3">
+              {aboutDraft.length}/{MAX_ABOUT_ME} · Please don&apos;t include phone numbers, emails or
+              social media.
+            </p>
+            {editAboutError && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 mb-3 text-sm text-amber-800">
+                {editAboutError}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setEditAboutOpen(false)} disabled={savingAbout}>
+                Cancel
+              </Button>
+              <Button size="sm" onClick={handleSaveAbout} isLoading={savingAbout}>
+                Save
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {/* Report dialog */}
       {reportOpen && selected && (

@@ -23,6 +23,7 @@ export interface PeerProfile {
   language: string;
   country_code: string;
   challenges: string[];
+  about_me: string | null;
   is_active: boolean;
 }
 
@@ -33,6 +34,7 @@ export interface PeerMatch {
   language: string;
   countryCode: string;
   challenges: string[];
+  aboutMe: string | null;
   matchScore: number;
 }
 
@@ -46,6 +48,7 @@ export interface PeerConnection {
   peerLanguage: string;
   peerCountryCode: string;
   peerChallenges: string[];
+  peerAboutMe: string | null;
   lastMessage: string | null;
   lastMessageAt: string | null;
   createdAt: string;
@@ -128,7 +131,14 @@ export const peersApi = {
   messages: (connectionId: string) =>
     request<{ messages: PeerMessage[] }>("GET", { query: { action: "messages", connectionId } }),
 
-  join: () => request<{ success: boolean }>("POST", { body: { action: "join", guidelinesAccepted: true } }),
+  join: (aboutMe?: string) =>
+    request<{ success: boolean }>("POST", {
+      body: { action: "join", guidelinesAccepted: true, aboutMe },
+    }),
+  updateAbout: (aboutMe: string) =>
+    request<{ success: boolean; aboutMe: string | null }>("POST", {
+      body: { action: "updateAbout", aboutMe },
+    }),
   leave: () => request<{ success: boolean }>("POST", { body: { action: "leave" } }),
   connect: (peerId: string) =>
     request<{ success: boolean }>("POST", { body: { action: "connect", peerId } }),

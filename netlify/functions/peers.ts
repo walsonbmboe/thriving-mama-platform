@@ -17,8 +17,9 @@ import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
  * GET  ?action=connections                 -> my pending + accepted connections
  * GET  ?action=messages&connectionId=...   -> messages in one connection
  *
- * POST { action: "join", guidelinesAccepted: true }
+ * POST { action: "join", guidelinesAccepted: true, aboutMe? }
  * POST { action: "leave" }
+ * POST { action: "updateAbout", aboutMe }
  * POST { action: "connect", peerId }
  * POST { action: "respond", connectionId, accept: true|false }
  * POST { action: "send", connectionId, content }
@@ -37,6 +38,7 @@ const CORS_HEADERS = {
 const USERS_TABLE = "thriving-mama-users";
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_REPORT_DETAILS = 1000;
+const MAX_ABOUT_ME_LENGTH = 200;
 const MESSAGE_PAGE_SIZE = 100;
 const MATCH_LIMIT = 3;
 
@@ -165,9 +167,30 @@ function findContactDetails(text: string): string | null {
   return null;
 }
 
+/**
+ * Cleans the "About me" text. Returns null when empty.
+ * Refuses contact details, the same as messages.
+ */
+function cleanAboutMe(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const text = raw.trim().replace(/\s+/g, " ");
+  if (!text) return null;
+  if (text.length > MAX_ABOUT_ME_LENGTH) {
+    throw new HttpError(400, `"About me" can be up to ${MAX_ABOUT_ME_LENGTH} characters.`);
+  }
+  const found = findContactDetails(text);
+  if (found) {
+    throw new HttpError(
+      400,
+      `For everyone's safety, please don't include ${found} in your "About me".`
+    );
+  }
+  return text;
+}
+
 async function getProfile(userId: string): Promise<Row | null> {
   const rows = (await db()`
-    SELECT user_id, display_name, baby_stage, language, country_code, challenges, is_active
+    SELECT user_id, display_name, baby_stage, language, country_code, challenges, about_me, is_active
     FROM peer_profiles WHERE user_id = ${userId}
   `) as Row[];
   return rows[0] || null;
@@ -216,7 +239,7 @@ async function getMatches(me: string) {
   await requireActiveProfile(me);
   const rows = (await db()`
     SELECT
-      p.user_id, p.display_name, p.baby_stage, p.language, p.country_code, p.challenges,
+      p.user_id, p.display_name, p.baby_stage, p.language, p.country_code, p.challenges, p.about_me,
       (
         CASE WHEN p.baby_stage = me.baby_stage THEN 40 ELSE 0 END
         + CASE WHEN p.language = me.language THEN 30 ELSE 0 END
@@ -251,6 +274,7 @@ async function getMatches(me: string) {
     language: r.language,
     countryCode: r.country_code,
     challenges: r.challenges,
+    aboutMe: r.about_me ?? null,
     matchScore: Number(r.match_score),
   }));
 }
@@ -262,6 +286,7 @@ async function getConnections(me: string) {
       c.id, c.status, c.requester_id, c.created_at,
       o.user_id AS peer_id, o.display_name AS peer_name, o.baby_stage AS peer_baby_stage,
       o.language AS peer_language, o.country_code AS peer_country_code, o.challenges AS peer_challenges,
+      o.about_me AS peer_about_me,
       lm.content AS last_message, lm.created_at AS last_message_at
     FROM peer_connections c
     JOIN peer_profiles o
@@ -292,6 +317,7 @@ async function getConnections(me: string) {
     peerLanguage: r.peer_language,
     peerCountryCode: r.peer_country_code,
     peerChallenges: r.peer_challenges ?? [],
+    peerAboutMe: r.peer_about_me ?? null,
     lastMessage: r.last_message ?? null,
     lastMessageAt: r.last_message_at ?? null,
     createdAt: r.created_at,
@@ -351,24 +377,35 @@ async function join(caller: Caller, body: Row) {
     ? (user.challenges as unknown[]).map(String).slice(0, 20)
     : [];
   const displayName = toDisplayName(caller.name);
+  const aboutMe = cleanAboutMe(body.aboutMe);
 
   await db()`
     INSERT INTO peer_profiles
-      (user_id, display_name, baby_stage, language, country_code, challenges, is_active, guidelines_accepted_at)
+      (user_id, display_name, baby_stage, language, country_code, challenges, about_me, is_active, guidelines_accepted_at)
     VALUES
-      (${caller.userId}, ${displayName}, ${babyStage}, ${language}, ${countryCode}, ${challenges}, TRUE, now())
+      (${caller.userId}, ${displayName}, ${babyStage}, ${language}, ${countryCode}, ${challenges}, ${aboutMe}, TRUE, now())
     ON CONFLICT (user_id) DO UPDATE SET
       display_name = EXCLUDED.display_name,
       baby_stage = EXCLUDED.baby_stage,
       language = EXCLUDED.language,
       country_code = EXCLUDED.country_code,
       challenges = EXCLUDED.challenges,
+      about_me = COALESCE(EXCLUDED.about_me, peer_profiles.about_me),
       is_active = TRUE,
       guidelines_accepted_at = now(),
       updated_at = now()
   `;
 
   return { success: true, profile: await getProfile(caller.userId) };
+}
+
+async function updateAbout(me: string, body: Row) {
+  await requireActiveProfile(me);
+  const aboutMe = cleanAboutMe(body.aboutMe);
+  await db()`
+    UPDATE peer_profiles SET about_me = ${aboutMe}, updated_at = now() WHERE user_id = ${me}
+  `;
+  return { success: true, aboutMe };
 }
 
 async function leave(me: string) {
@@ -554,6 +591,8 @@ const handler: Handler = async (event: HandlerEvent) => {
           return respond(200, await join(caller, body));
         case "leave":
           return respond(200, await leave(me));
+        case "updateAbout":
+          return respond(200, await updateAbout(me, body));
         case "connect":
           return respond(200, await connect(me, body));
         case "respond":
