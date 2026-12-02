@@ -37,7 +37,7 @@ export default function Footer() {
  </div>
  </div>
  <div className="border-t border-warm-gray-700 mt-8 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
- <p className="text-xs text-warm-gray-500">\u00A9 {new Date().getFullYear()} {t.footer.copyright}</p>
+ <p className="text-xs text-warm-gray-500">&copy; {new Date().getFullYear()} {t.footer.copyright}</p>
  <div className="flex gap-4">
  <Link href="#" className="text-xs text-warm-gray-500 hover:text-warm-gray-300">Privacy Policy</Link>
  <Link href="#" className="text-xs text-warm-gray-500 hover:text-warm-gray-300">Terms of Service</Link>

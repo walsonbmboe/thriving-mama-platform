@@ -12,6 +12,7 @@ import {
   type PeerConnection,
   type PeerMatch,
   type PeerMessage,
+  type PeerProfile,
   type ReportReason,
 } from "@/lib/peers/api";
 
@@ -64,6 +65,58 @@ const formatTime = (iso: string) => {
 const errorText = (err: unknown) =>
   err instanceof Error ? err.message : "Something went wrong. Please try again.";
 
+// ---------- Profile view ----------
+
+/** The details shown when a mother taps "View profile". */
+interface ViewedPeer {
+  name: string;
+  babyStage: string;
+  language: string;
+  countryCode: string;
+  challenges: string[];
+  /** Where she opened it from, so we can show the right buttons. */
+  source: { kind: "match"; match: PeerMatch } | { kind: "connection"; conn: PeerConnection };
+}
+
+interface MyDetails {
+  babyStage: string;
+  language: string;
+  countryCode: string;
+  challenges: string[];
+}
+
+/** What the two mothers share, plus the same score the server uses for matching. */
+function compareWithMe(peer: ViewedPeer, me: MyDetails | null) {
+  if (!me) return { inCommon: [] as string[], sharedChallenges: [] as string[], score: null as number | null };
+  const inCommon: string[] = [];
+  let score = 0;
+  if (peer.babyStage && peer.babyStage === me.babyStage) {
+    inCommon.push(STAGE_LABELS[peer.babyStage] ?? peer.babyStage);
+    score += 40;
+  }
+  if (peer.language && peer.language === me.language) {
+    inCommon.push(`Speaks ${LANGUAGE_LABELS[peer.language] ?? peer.language}`);
+    score += 30;
+  }
+  if (peer.countryCode && peer.countryCode !== "XX" && peer.countryCode === me.countryCode) {
+    inCommon.push(`Lives in ${countryName(peer.countryCode)}`);
+    score += 15;
+  }
+  const sharedChallenges = peer.challenges.filter((c) => me.challenges.includes(c));
+  score += Math.min(15, sharedChallenges.length * 5);
+  return { inCommon, sharedChallenges, score };
+}
+
+const profileToDetails = (p: PeerProfile | null): MyDetails | null =>
+  p
+    ? {
+        babyStage: p.baby_stage,
+        language: p.language,
+        countryCode: p.country_code,
+        challenges: p.challenges ?? [],
+      }
+    : null;
+
 // ---------- Demo data (only used by `npm run dev` when the function isn't running) ----------
 
 const DEMO_LANG: Record<string, string> = { French: "fr", English: "en", Pidgin: "pcm" };
@@ -83,6 +136,9 @@ const DEMO_CONNECTIONS: PeerConnection[] = mockPeerConnections.map((c) => ({
   peerId: c.peerId,
   peerName: c.peerName,
   peerBabyStage: "3-6m",
+  peerLanguage: "fr",
+  peerCountryCode: "CM",
+  peerChallenges: ["sleep", "anxiety", "loneliness"],
   lastMessage: c.lastMessage ?? null,
   lastMessageAt: c.lastMessageAt ?? null,
   createdAt: c.lastMessageAt ?? "",
@@ -119,6 +175,9 @@ export default function PeersPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
 
+  const [myDetails, setMyDetails] = useState<MyDetails | null>(null);
+  const [viewing, setViewing] = useState<ViewedPeer | null>(null);
+
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<ReportReason | "">("");
   const [reportDetails, setReportDetails] = useState("");
@@ -134,6 +193,7 @@ export default function PeersPage() {
 
   const enterDemo = () => {
     setDemo(true);
+    setMyDetails({ babyStage: "3-6m", language: "fr", countryCode: "CM", challenges: ["sleep", "anxiety"] });
     setMatches(DEMO_MATCHES);
     setConnections(DEMO_CONNECTIONS);
     setSelectedId(DEMO_CONNECTIONS[0]?.connectionId ?? null);
@@ -157,6 +217,7 @@ export default function PeersPage() {
           setMode("join");
           return;
         }
+        setMyDetails(profileToDetails(profile));
         await refreshAll();
         if (!cancelled) setMode("ready");
       } catch (err) {
@@ -237,6 +298,8 @@ export default function PeersPage() {
     setJoinError(null);
     try {
       await peersApi.join();
+      const { profile } = await peersApi.profile();
+      setMyDetails(profileToDetails(profile));
       await refreshAll();
       setActiveTab("matches");
       setMode("ready");
@@ -386,6 +449,26 @@ export default function PeersPage() {
       })
       .catch((err) => setNotice({ kind: "error", text: errorText(err) }));
   };
+
+  const viewMatch = (match: PeerMatch) =>
+    setViewing({
+      name: match.displayName,
+      babyStage: match.babyStage,
+      language: match.language,
+      countryCode: match.countryCode,
+      challenges: match.challenges,
+      source: { kind: "match", match },
+    });
+
+  const viewConnection = (conn: PeerConnection) =>
+    setViewing({
+      name: conn.peerName,
+      babyStage: conn.peerBabyStage,
+      language: conn.peerLanguage,
+      countryCode: conn.peerCountryCode,
+      challenges: conn.peerChallenges ?? [],
+      source: { kind: "connection", conn },
+    });
 
   // ---------- Render ----------
 
@@ -564,7 +647,12 @@ export default function PeersPage() {
                     <div className="w-14 h-14 mx-auto mb-3 bg-gradient-to-br from-secondary-300 to-primary-300 rounded-full flex items-center justify-center">
                       <span className="text-white font-bold">{initials(match.displayName)}</span>
                     </div>
-                    <h3 className="font-semibold text-warm-gray-800">{match.displayName}</h3>
+                    <button
+                      onClick={() => viewMatch(match)}
+                      className="font-semibold text-warm-gray-800 hover:text-primary-600 hover:underline"
+                    >
+                      {match.displayName}
+                    </button>
                     <p className="text-xs text-warm-gray-500 mt-1">
                       {STAGE_LABELS[match.babyStage] ?? ""}
                       {LANGUAGE_LABELS[match.language] ? ` · ${LANGUAGE_LABELS[match.language]}` : ""}
@@ -593,6 +681,12 @@ export default function PeersPage() {
                     >
                       Connect
                     </Button>
+                    <button
+                      onClick={() => viewMatch(match)}
+                      className="mt-2 text-xs text-warm-gray-500 underline hover:text-warm-gray-700"
+                    >
+                      View profile
+                    </button>
                   </div>
                 </Card>
               ))}
@@ -608,11 +702,16 @@ export default function PeersPage() {
                 <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">Requests for you</h2>
                 {incoming.map((conn) => (
                   <div key={conn.connectionId} className="rounded-xl bg-primary-50 p-3 mb-2">
-                    <p className="font-semibold text-warm-gray-800 text-sm">{conn.peerName}</p>
+                    <button
+                      onClick={() => viewConnection(conn)}
+                      className="font-semibold text-warm-gray-800 text-sm hover:text-primary-600 hover:underline"
+                    >
+                      {conn.peerName}
+                    </button>
                     <p className="text-xs text-warm-gray-500 mb-2">
                       {STAGE_LABELS[conn.peerBabyStage] ?? ""} · wants to connect
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         size="sm"
                         isLoading={busy === `respond-${conn.connectionId}`}
@@ -628,6 +727,12 @@ export default function PeersPage() {
                       >
                         Decline
                       </Button>
+                      <button
+                        onClick={() => viewConnection(conn)}
+                        className="text-xs text-primary-600 underline hover:text-primary-700"
+                      >
+                        View profile
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -678,7 +783,12 @@ export default function PeersPage() {
                 <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">Waiting for reply</h2>
                 {outgoing.map((conn) => (
                   <div key={conn.connectionId} className="flex items-center justify-between py-1">
-                    <span className="text-sm text-warm-gray-700">{conn.peerName}</span>
+                    <button
+                      onClick={() => viewConnection(conn)}
+                      className="text-sm text-warm-gray-700 hover:text-primary-600 hover:underline"
+                    >
+                      {conn.peerName}
+                    </button>
                     <button
                       className="text-xs text-warm-gray-500 underline hover:text-warm-gray-700"
                       disabled={busy === `end-${conn.connectionId}`}
@@ -706,7 +816,13 @@ export default function PeersPage() {
                       {initials(selected.peerName)}
                     </span>
                   </div>
-                  <span className="font-semibold text-warm-gray-800">{selected.peerName}</span>
+                  <button
+                    onClick={() => viewConnection(selected)}
+                    className="font-semibold text-warm-gray-800 hover:text-primary-600 hover:underline"
+                    title="View profile"
+                  >
+                    {selected.peerName}
+                  </button>
                   <div className="ml-auto flex gap-1">
                     <Button size="sm" variant="ghost" onClick={openReport}>
                       Report
@@ -789,6 +905,150 @@ export default function PeersPage() {
           </Card>
         </div>
       )}
+
+      {/* Profile dialog */}
+      {viewing &&
+        (() => {
+          const { inCommon, sharedChallenges, score } = compareWithMe(viewing, myDetails);
+          const conn =
+            viewing.source.kind === "connection"
+              ? connections.find((c) => c.connectionId === (viewing.source as { conn: PeerConnection }).conn.connectionId) ??
+                null
+              : null;
+          const match = viewing.source.kind === "match" ? viewing.source.match : null;
+          const details = [
+            STAGE_LABELS[viewing.babyStage],
+            LANGUAGE_LABELS[viewing.language],
+            countryName(viewing.countryCode),
+          ].filter(Boolean);
+          const close = () => setViewing(null);
+
+          return (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="profile-title"
+              onClick={close}
+            >
+              <Card className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+                <div className="flex justify-end -mt-2 -mr-2">
+                  <button
+                    onClick={close}
+                    className="text-2xl leading-none text-warm-gray-400 hover:text-warm-gray-700"
+                    aria-label="Close profile"
+                  >
+                    &times;
+                  </button>
+                </div>
+                <div className="text-center">
+                  <div className="w-20 h-20 mx-auto mb-3 bg-gradient-to-br from-secondary-300 to-primary-300 rounded-full flex items-center justify-center">
+                    <span className="text-2xl text-white font-bold">{initials(viewing.name)}</span>
+                  </div>
+                  <h2 id="profile-title" className="font-heading text-xl font-bold text-warm-gray-900">
+                    {viewing.name}
+                  </h2>
+                  {details.length > 0 && (
+                    <p className="text-sm text-warm-gray-500 mt-1">{details.join(" · ")}</p>
+                  )}
+                  {score !== null && (
+                    <p className="mt-2 text-sm">
+                      <span className="text-warm-gray-500">Match: </span>
+                      <span className="font-bold text-primary-600">{score}%</span>
+                    </p>
+                  )}
+                </div>
+
+                {(inCommon.length > 0 || sharedChallenges.length > 0) && (
+                  <div className="mt-5 rounded-xl bg-primary-50 p-4">
+                    <h3 className="text-sm font-semibold text-warm-gray-800 mb-2">You both</h3>
+                    <ul className="space-y-1 text-sm text-warm-gray-700">
+                      {inCommon.map((item) => (
+                        <li key={item}>&bull; {item}</li>
+                      ))}
+                      {sharedChallenges.map((c) => (
+                        <li key={c}>&bull; {challengeLabel(c)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {viewing.challenges.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="text-sm font-semibold text-warm-gray-800 mb-2">
+                      What she&apos;s going through
+                    </h3>
+                    <div className="flex flex-wrap gap-1">
+                      {viewing.challenges.map((c) => (
+                        <span
+                          key={c}
+                          className={`px-2 py-0.5 text-xs rounded-full ${
+                            sharedChallenges.includes(c)
+                              ? "bg-primary-100 text-primary-700 font-semibold"
+                              : "bg-warm-gray-100 text-warm-gray-600"
+                          }`}
+                        >
+                          {challengeLabel(c)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  {match && (
+                    <Button
+                      isLoading={busy === `connect-${match.peerId}`}
+                      onClick={async () => {
+                        await handleConnect(match);
+                        close();
+                      }}
+                    >
+                      Connect
+                    </Button>
+                  )}
+                  {conn && conn.status === "pending" && conn.direction === "incoming" && (
+                    <>
+                      <Button
+                        isLoading={busy === `respond-${conn.connectionId}`}
+                        onClick={async () => {
+                          await handleRespond(conn, true);
+                          close();
+                        }}
+                      >
+                        Accept
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        disabled={busy === `respond-${conn.connectionId}`}
+                        onClick={async () => {
+                          await handleRespond(conn, false);
+                          close();
+                        }}
+                      >
+                        Decline
+                      </Button>
+                    </>
+                  )}
+                  {conn && conn.status === "pending" && conn.direction === "outgoing" && (
+                    <p className="text-sm text-warm-gray-500">Waiting for her reply.</p>
+                  )}
+                  {conn && conn.status === "accepted" && (
+                    <Button
+                      onClick={() => {
+                        setActiveTab("connections");
+                        setSelectedId(conn.connectionId);
+                        close();
+                      }}
+                    >
+                      Open conversation
+                    </Button>
+                  )}
+                </div>
+              </Card>
+            </div>
+          );
+        })()}
 
       {/* Report dialog */}
       {reportOpen && selected && (

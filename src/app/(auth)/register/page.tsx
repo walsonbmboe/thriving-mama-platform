@@ -89,7 +89,7 @@ export default function RegisterPage() {
  <div className="w-full max-w-md">
  <div className="text-center mb-8">
  <div className="w-16 h-16 mx-auto mb-4 bg-sunshine-100 rounded-full flex items-center justify-center">
- <span className="text-3xl">\u2709\uFE0F</span>
+ <span className="text-3xl" aria-hidden="true">{formData.usePhone ? "📱" : "✉️"}</span>
  </div>
  <h1 className="font-heading text-3xl font-bold text-warm-gray-900">Check your {formData.usePhone ? "phone" : "email"}</h1>
  <p className="mt-2 text-warm-gray-600">
@@ -160,7 +160,7 @@ export default function RegisterPage() {
  <label htmlFor="language" className="block text-sm font-medium text-warm-gray-700 mb-1">{t.auth.preferredLanguage}</label>
  <select id="language" name="language" value={formData.language} onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all text-warm-gray-800 bg-white">
  <option value="en">English</option>
- <option value="fr">Fran\u00E7ais</option>
+ <option value="fr">Français</option>
  <option value="pcm">Pidgin English</option>
  </select>
  </div>

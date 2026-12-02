@@ -43,6 +43,9 @@ export interface PeerConnection {
   peerId: string;
   peerName: string;
   peerBabyStage: string;
+  peerLanguage: string;
+  peerCountryCode: string;
+  peerChallenges: string[];
   lastMessage: string | null;
   lastMessageAt: string | null;
   createdAt: string;

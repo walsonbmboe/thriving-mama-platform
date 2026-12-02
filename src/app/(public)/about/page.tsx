@@ -80,7 +80,7 @@ export default function AboutPage() {
  {t.about.ctaText}
  </p>
  <footer className="mt-3 text-primary-600 font-semibold">
- \u2014 {t.about.founderName}
+ &mdash; {t.about.founderName}
  </footer>
  </blockquote>
  </div>

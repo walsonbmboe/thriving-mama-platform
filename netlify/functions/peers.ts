@@ -261,6 +261,7 @@ async function getConnections(me: string) {
     SELECT
       c.id, c.status, c.requester_id, c.created_at,
       o.user_id AS peer_id, o.display_name AS peer_name, o.baby_stage AS peer_baby_stage,
+      o.language AS peer_language, o.country_code AS peer_country_code, o.challenges AS peer_challenges,
       lm.content AS last_message, lm.created_at AS last_message_at
     FROM peer_connections c
     JOIN peer_profiles o
@@ -288,6 +289,9 @@ async function getConnections(me: string) {
     peerId: r.peer_id,
     peerName: r.peer_name,
     peerBabyStage: r.peer_baby_stage,
+    peerLanguage: r.peer_language,
+    peerCountryCode: r.peer_country_code,
+    peerChallenges: r.peer_challenges ?? [],
     lastMessage: r.last_message ?? null,
     lastMessageAt: r.last_message_at ?? null,
     createdAt: r.created_at,

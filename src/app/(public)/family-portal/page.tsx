@@ -95,7 +95,7 @@ export default function FamilyPortalPage() {
                       </span>
                       {resource.language === "fr" && (
                         <span className="ml-auto px-2 py-0.5 text-xs bg-secondary-100 text-secondary-700 rounded-full font-medium">
-                          Fran\u00e7ais
+                          Français
                         </span>
                       )}
                     </div>

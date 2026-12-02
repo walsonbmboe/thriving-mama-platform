@@ -50,7 +50,7 @@ export default function Step2({ state, onNext, onBack, updateState }: StepProps)
  <div className="flex-1">
  <h3 className="font-semibold text-warm-gray-900">{lang.name}</h3>
  <p className="text-sm text-warm-gray-500 mt-0.5">{lang.cta}</p>
- <p className="text-xs text-warm-gray-400 mt-1 italic">\"{lang.preview}\"</p>
+ <p className="text-xs text-warm-gray-400 mt-1 italic">&ldquo;{lang.preview}&rdquo;</p>
  </div>
  {state.languagePreference === lang.id && (
  <div className="w-6 h-6 rounded-full bg-primary-500 flex items-center justify-center">
