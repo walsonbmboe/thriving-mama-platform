@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { Language, Translations } from "./translations";
 import { en } from "./en";
 import { fr } from "./fr";
@@ -22,6 +22,15 @@ const LanguageContext = createContext<LanguageContextType>({
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
+
+  // Remember her language across page loads. Read after mount so the
+  // static HTML (always English) and the first render match.
+  useEffect(() => {
+    const saved = localStorage.getItem("thriving-mama-lang");
+    if (saved === "en" || saved === "fr" || saved === "pcm") {
+      setLanguageState(saved);
+    }
+  }, []);
 
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);

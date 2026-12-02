@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { StepProps, WellbeingStatus } from "../types";
+import { useOnboardingText } from "../i18n";
 
 export default function Step1({ state, onNext, updateState }: StepProps) {
  const [isPlaying, setIsPlaying] = useState(false);
+ const t = useOnboardingText().step1;
 
  const handleSelect = (status: WellbeingStatus) => {
  updateState({ initialWellbeingStatus: status });
@@ -20,6 +22,12 @@ export default function Step1({ state, onNext, updateState }: StepProps) {
  setIsPlaying(!isPlaying);
  };
 
+ const cards: { status: WellbeingStatus; emoji: string; title: string; desc: string; danger?: boolean }[] = [
+ { status: "okay", emoji: "🌿", title: t.okayTitle, desc: t.okayDesc },
+ { status: "struggling", emoji: "🌧️", title: t.strugglingTitle, desc: t.strugglingDesc },
+ { status: "crisis", emoji: "🆘", title: t.crisisTitle, desc: t.crisisDesc, danger: true },
+ ];
+
  return (
  <div className="flex flex-col items-center px-4 max-w-2xl mx-auto">
  {/* Welcome greeting */}
@@ -28,7 +36,7 @@ export default function Step1({ state, onNext, updateState }: StepProps) {
  <button
  onClick={toggleAudio}
  className="inline-flex items-center gap-3 px-5 py-3 rounded-full bg-primary-50 border border-primary-100 hover:bg-primary-100 transition-colors focus:outline-none focus:ring-4 focus:ring-primary-100"
- aria-label={isPlaying ? "Pause Sharon's welcome message" : "Play Sharon's welcome message"}
+ aria-label={isPlaying ? t.pauseAria : t.playAria}
  >
  <div className="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center">
  {isPlaying ? (
@@ -38,73 +46,43 @@ export default function Step1({ state, onNext, updateState }: StepProps) {
  )}
  </div>
  <span className="text-sm font-medium text-primary-700">
- {isPlaying ? "Playing..." : "Hear from Sharon"}
+ {isPlaying ? t.playing : t.hearSharon}
  </span>
  </button>
  </div>
 
- <h1 className="font-heading text-3xl sm:text-4xl font-bold text-warm-gray-900 mb-3">
- Welcome to ThrivingMama.
- </h1>
- <p className="text-xl text-warm-gray-700 font-medium mb-2">
- You've just taken the bravest step.
- </p>
- <p className="text-warm-gray-500">
- We're here to walk with you — at 2am, in your language, without judgment.
- </p>
+ <h1 className="font-heading text-3xl sm:text-4xl font-bold text-warm-gray-900 mb-3">{t.title}</h1>
+ <p className="text-xl text-warm-gray-700 font-medium mb-2">{t.subtitle}</p>
+ <p className="text-warm-gray-500">{t.body}</p>
  </div>
 
  {/* Triage question */}
  <div className="w-full">
- <p className="text-center text-warm-gray-700 font-medium mb-6">
- Before we begin — how are you feeling right now?
- </p>
+ <p className="text-center text-warm-gray-700 font-medium mb-6">{t.question}</p>
 
  <div className="grid grid-cols-1 gap-4">
- {/* Card A: Okay */}
+ {cards.map((card) => {
+ const selected = state.initialWellbeingStatus === card.status;
+ const colours = card.danger
+ ? `focus:ring-red-100 ${selected ? "border-red-400 bg-red-50" : "border-warm-gray-100 bg-white hover:border-red-200 hover:shadow-md"}`
+ : `focus:ring-primary-100 ${selected ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200 hover:shadow-md"}`;
+ return (
  <button
- onClick={() => handleSelect("okay")}
- className={`group p-6 rounded-3xl border-2 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-100 ${state.initialWellbeingStatus === "okay" ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200 hover:shadow-md"}`}
- aria-label="I am okay, just looking for support"
+ key={card.status}
+ onClick={() => handleSelect(card.status)}
+ className={`group p-6 rounded-3xl border-2 text-left transition-all duration-200 focus:outline-none focus:ring-4 ${colours}`}
+ aria-label={card.title}
  >
  <div className="flex items-center gap-4">
- <span className="text-3xl group-hover:scale-110 transition-transform">🌿</span>
+ <span className="text-3xl group-hover:scale-110 transition-transform">{card.emoji}</span>
  <div>
- <h3 className="font-semibold text-warm-gray-900">I'm okay, just looking for support</h3>
- <p className="text-sm text-warm-gray-500 mt-0.5">I want to explore what's available</p>
+ <h3 className="font-semibold text-warm-gray-900">{card.title}</h3>
+ <p className="text-sm text-warm-gray-500 mt-0.5">{card.desc}</p>
  </div>
  </div>
  </button>
-
- {/* Card B: Struggling */}
- <button
- onClick={() => handleSelect("struggling")}
- className={`group p-6 rounded-3xl border-2 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-100 ${state.initialWellbeingStatus === "struggling" ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200 hover:shadow-md"}`}
- aria-label="I am struggling but managing"
- >
- <div className="flex items-center gap-4">
- <span className="text-3xl group-hover:scale-110 transition-transform">🌧️</span>
- <div>
- <h3 className="font-semibold text-warm-gray-900">I'm struggling but managing</h3>
- <p className="text-sm text-warm-gray-500 mt-0.5">Some days are harder than others</p>
- </div>
- </div>
- </button>
-
- {/* Card C: Crisis */}
- <button
- onClick={() => handleSelect("crisis")}
- className={`group p-6 rounded-3xl border-2 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-red-100 ${state.initialWellbeingStatus === "crisis" ? "border-red-400 bg-red-50" : "border-warm-gray-100 bg-white hover:border-red-200 hover:shadow-md"}`}
- aria-label="I am really not okay right now"
- >
- <div className="flex items-center gap-4">
- <span className="text-3xl group-hover:scale-110 transition-transform">🆘</span>
- <div>
- <h3 className="font-semibold text-warm-gray-900">I'm really not okay right now</h3>
- <p className="text-sm text-warm-gray-500 mt-0.5">I need help today</p>
- </div>
- </div>
- </button>
+ );
+ })}
  </div>
  </div>
  </div>

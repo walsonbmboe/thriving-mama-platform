@@ -2,8 +2,11 @@
 
 import { useEffect } from "react";
 import { StepProps } from "../types";
+import { useOnboardingText } from "../i18n";
 
-export default function Step6({ state }: StepProps) {
+export default function Step6(_props: StepProps) {
+ const t = useOnboardingText().step6;
+
  useEffect(() => {
  // In production: write analytics event and schedule notification
  console.log("[Analytics] onboarding_completed", { timestamp: new Date().toISOString() });
@@ -23,22 +26,16 @@ export default function Step6({ state }: StepProps) {
  </div>
  </div>
 
- <h1 className="font-heading text-3xl sm:text-4xl font-bold text-warm-gray-900 mb-4">
- You're not alone anymore.
- </h1>
+ <h1 className="font-heading text-3xl sm:text-4xl font-bold text-warm-gray-900 mb-4">{t.title}</h1>
 
- <p className="text-warm-gray-600 leading-relaxed max-w-md mx-auto mb-2">
- Your space is ready. We'll check in on you tomorrow — just a gentle hello, no pressure.
- </p>
- <p className="text-warm-gray-500 text-sm mb-10">
- You don't have to do anything. We just want you to know we're here.
- </p>
+ <p className="text-warm-gray-600 leading-relaxed max-w-md mx-auto mb-2">{t.body1}</p>
+ <p className="text-warm-gray-500 text-sm mb-10">{t.body2}</p>
 
  <button
  onClick={handleEnter}
  className="px-10 py-4 bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold text-lg rounded-xl shadow-lg hover:shadow-xl hover:from-primary-600 hover:to-secondary-600 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-200"
  >
- Enter ThrivingMama
+ {t.enter}
  </button>
 
  {/* Soft decorative elements */}

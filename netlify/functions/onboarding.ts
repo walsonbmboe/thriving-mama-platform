@@ -107,7 +107,7 @@ const handler: Handler = async (
         "updatedAt = :updatedAt",
       ExpressionAttributeValues: {
         ":wellbeing": data.initialWellbeingStatus || null,
-        ":lang": data.languagePreference || "he",
+        ":lang": data.languagePreference || "en",
         ":babyStage": data.babyStage || null,
         ":firstBaby": data.firstBaby ?? null,
         ":challenges": data.challenges || [],
@@ -132,7 +132,7 @@ const handler: Handler = async (
         metadata: {
           currentStep: data.currentOnboardingStep ?? 0,
           isComplete: data.isOnboardingComplete ?? false,
-          languagePreference: data.languagePreference || "he",
+          languagePreference: data.languagePreference || "en",
           babyStage: data.babyStage || null,
         },
       },

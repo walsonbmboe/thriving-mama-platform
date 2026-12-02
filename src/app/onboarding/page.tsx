@@ -1,6 +1,11 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useOnboarding } from "./hooks/useOnboarding";
+import { useOnboardingText } from "./i18n";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import type { Language } from "./types";
 import Step0 from "./steps/Step0";
 import Step1 from "./steps/Step1";
 import Step2 from "./steps/Step2";
@@ -9,8 +14,33 @@ import Step4 from "./steps/Step4";
 import Step5 from "./steps/Step5";
 import Step6 from "./steps/Step6";
 
+const LANGS: Language[] = ["en", "fr", "pcm"];
+
 export default function OnboardingPage() {
  const { state, updateState, onNext, onBack, isTransitioning, isHydrated } = useOnboarding();
+ const { user } = useAuth();
+ const { setLanguage } = useLanguage();
+ const t = useOnboardingText();
+ const languageSynced = useRef(false);
+
+ // Pick the right language once, when the page loads:
+ // - if she already chose one in Step 2, use that;
+ // - otherwise use the language she picked when she registered.
+ useEffect(() => {
+ if (!isHydrated || languageSynced.current) return;
+ if (state.currentStep > 2) {
+ languageSynced.current = true;
+ setLanguage(state.languagePreference);
+ return;
+ }
+ if (!user) return;
+ languageSynced.current = true;
+ const registered = user.languagePreference as Language | undefined;
+ if (registered && LANGS.includes(registered)) {
+ setLanguage(registered);
+ updateState({ languagePreference: registered });
+ }
+ }, [isHydrated, user, state.currentStep, state.languagePreference, setLanguage, updateState]);
 
  if (!isHydrated) {
  return (
@@ -31,7 +61,9 @@ export default function OnboardingPage() {
  <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-sm border-b border-warm-gray-100 px-4 py-3">
  <div className="max-w-2xl mx-auto">
  <div className="flex items-center justify-between mb-2">
- <span className="text-xs text-warm-gray-500 font-medium">Step {state.currentStep} of 5</span>
+ <span className="text-xs text-warm-gray-500 font-medium">
+ {t.common.stepOf.replace("{n}", String(state.currentStep)).replace("{total}", "5")}
+ </span>
  </div>
  <div className="w-full h-2 bg-warm-gray-100 rounded-full overflow-hidden">
  <div

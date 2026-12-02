@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import { StepProps, BabyStage, SupportNetwork, BABY_STAGES, CHALLENGES, SUPPORT_OPTIONS, COUNTRIES } from "../types";
+import { useOnboardingText } from "../i18n";
 
 export default function Step3({ state, onNext, onBack, updateState }: StepProps) {
  const [subStep, setSubStep] = useState(0);
+ const text = useOnboardingText();
+ const t = text.step3;
 
  const handleBabyStage = (stage: BabyStage) => {
  updateState({ babyStage: stage });
@@ -39,32 +42,33 @@ export default function Step3({ state, onNext, onBack, updateState }: StepProps)
  <button
  onClick={subStep === 0 ? onBack : () => setSubStep(subStep - 1)}
  className="text-sm text-warm-gray-400 hover:text-warm-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-100 rounded-lg px-2 py-1"
- aria-label="Go back"
+ aria-label={text.common.backAria}
  >
- ← Back
+ {text.common.back}
  </button>
  </div>
 
  {/* Sub-question A: Baby Stage */}
  {subStep === 0 && (
  <div className="w-full">
- <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-6 text-center">
- Where are you in your journey?
- </h2>
+ <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-6 text-center">{t.stageQ}</h2>
  <div className="grid grid-cols-1 gap-3">
- {BABY_STAGES.map((stage) => (
+ {BABY_STAGES.map((stage) => {
+ const label = text.babyStages[stage.id] ?? stage.label;
+ return (
  <button
  key={stage.id}
  onClick={() => handleBabyStage(stage.id)}
  className={`group p-5 rounded-2xl border-2 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-100 ${state.babyStage === stage.id ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200 hover:shadow-sm"}`}
- aria-label={stage.label}
+ aria-label={label}
  >
  <div className="flex items-center gap-3">
  <span className="text-2xl group-hover:scale-110 transition-transform">{stage.emoji}</span>
- <span className="font-medium text-warm-gray-800">{stage.label}</span>
+ <span className="font-medium text-warm-gray-800">{label}</span>
  </div>
  </button>
- ))}
+ );
+ })}
  </div>
  </div>
  )}
@@ -72,25 +76,23 @@ export default function Step3({ state, onNext, onBack, updateState }: StepProps)
  {/* Sub-question B: First Baby */}
  {subStep === 1 && (
  <div className="w-full">
- <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-6 text-center">
- Is this your first baby?
- </h2>
+ <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-6 text-center">{t.firstQ}</h2>
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
  <button
  onClick={() => handleFirstBaby(true)}
  className={`group p-6 rounded-3xl border-2 text-center transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-100 ${state.firstBaby === true ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200 hover:shadow-md"}`}
- aria-label="Yes, my first baby"
+ aria-label={t.firstYes}
  >
  <span className="text-3xl block mb-2">✨</span>
- <span className="font-semibold text-warm-gray-900">Yes, my first</span>
+ <span className="font-semibold text-warm-gray-900">{t.firstYes}</span>
  </button>
  <button
  onClick={() => handleFirstBaby(false)}
  className={`group p-6 rounded-3xl border-2 text-center transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-100 ${state.firstBaby === false ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200 hover:shadow-md"}`}
- aria-label="No, I have done this before"
+ aria-label={t.firstNo}
  >
  <span className="text-3xl block mb-2">💪</span>
- <span className="font-semibold text-warm-gray-900">No, I've done this before</span>
+ <span className="font-semibold text-warm-gray-900">{t.firstNo}</span>
  </button>
  </div>
  </div>
@@ -99,32 +101,33 @@ export default function Step3({ state, onNext, onBack, updateState }: StepProps)
  {/* Sub-question C: Challenges */}
  {subStep === 2 && (
  <div className="w-full">
- <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-2 text-center">
- What are you finding hardest right now?
- </h2>
- <p className="text-sm text-warm-gray-500 mb-6 text-center">Select all that apply</p>
+ <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-2 text-center">{t.challengesQ}</h2>
+ <p className="text-sm text-warm-gray-500 mb-6 text-center">{t.selectAll}</p>
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
- {CHALLENGES.map((challenge) => (
+ {CHALLENGES.map((challenge) => {
+ const label = text.challenges[challenge.id] ?? challenge.label;
+ return (
  <button
  key={challenge.id}
  onClick={() => toggleChallenge(challenge.id)}
  className={`group p-4 rounded-2xl border-2 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-100 ${state.challenges.includes(challenge.id) ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200"}`}
- aria-label={challenge.label}
+ aria-label={label}
  aria-pressed={state.challenges.includes(challenge.id)}
  >
  <div className="flex items-center gap-3">
  <span className="text-xl">{challenge.emoji}</span>
- <span className="text-sm font-medium text-warm-gray-800">{challenge.label}</span>
+ <span className="text-sm font-medium text-warm-gray-800">{label}</span>
  </div>
  </button>
- ))}
+ );
+ })}
  </div>
  <button
  onClick={() => setSubStep(3)}
  disabled={state.challenges.length === 0}
  className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed mx-auto block focus:outline-none focus:ring-4 focus:ring-primary-200"
  >
- Continue
+ {text.common.continue}
  </button>
  </div>
  )}
@@ -132,45 +135,47 @@ export default function Step3({ state, onNext, onBack, updateState }: StepProps)
  {/* Sub-question D: Support Network */}
  {subStep === 3 && (
  <div className="w-full">
- <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-6 text-center">
- Who do you have around you right now?
- </h2>
+ <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-6 text-center">{t.supportQ}</h2>
  <div className="grid grid-cols-1 gap-3">
- {SUPPORT_OPTIONS.map((option) => (
+ {SUPPORT_OPTIONS.map((option) => {
+ const label = text.support[option.id] ?? option.label;
+ return (
  <button
  key={option.id}
  onClick={() => handleSupport(option.id)}
  className={`group p-5 rounded-2xl border-2 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-100 ${state.supportNetwork === option.id ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200 hover:shadow-sm"}`}
- aria-label={option.label}
+ aria-label={label}
  >
  <div className="flex items-center gap-3">
  <span className="text-2xl group-hover:scale-110 transition-transform">{option.emoji}</span>
- <span className="font-medium text-warm-gray-800">{option.label}</span>
+ <span className="font-medium text-warm-gray-800">{label}</span>
  </div>
  </button>
- ))}
+ );
+ })}
  </div>
  </div>
  )}
+
+ {/* Sub-question E: Country */}
  {subStep === 4 && (
  <div className="w-full">
- <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-2 text-center">
- Which country are you in?
- </h2>
- <p className="text-sm text-warm-gray-500 mb-6 text-center">
- This helps us show you the right local support.
- </p>
+ <h2 className="font-heading text-2xl font-bold text-warm-gray-900 mb-2 text-center">{t.countryQ}</h2>
+ <p className="text-sm text-warm-gray-500 mb-6 text-center">{t.countryHelp}</p>
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
- {COUNTRIES.map((country) => (
+ {COUNTRIES.map((country) => {
+ const name = text.countries[country.code] ?? country.name;
+ return (
  <button
  key={country.code}
  onClick={() => handleCountry(country.code)}
  className={`group p-5 rounded-2xl border-2 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-100 ${state.countryCode === country.code ? "border-primary-400 bg-primary-50" : "border-warm-gray-100 bg-white hover:border-primary-200 hover:shadow-sm"}`}
- aria-label={country.name}
+ aria-label={name}
  >
- <span className="font-medium text-warm-gray-800">{country.name}</span>
+ <span className="font-medium text-warm-gray-800">{name}</span>
  </button>
- ))}
+ );
+ })}
  </div>
  </div>
  )}

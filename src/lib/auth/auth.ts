@@ -15,6 +15,8 @@ export interface AuthUser {
  phone?: string;
  name?: string;
  role: UserRole;
+ /** Language chosen at registration: "en", "fr" or "pcm". */
+ languagePreference?: string;
 }
 
 /**
@@ -107,6 +109,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
  phone: attributes.phone_number as string | undefined,
  name: attributes.name as string | undefined,
  role,
+ languagePreference: attributes["custom:languagePreference"] as string | undefined,
  };
  } catch {
  return null;

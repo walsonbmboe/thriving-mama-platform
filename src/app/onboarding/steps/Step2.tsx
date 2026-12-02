@@ -2,6 +2,8 @@
 
 import { StepProps } from "../types";
 import type { Language } from "../types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { useOnboardingText } from "../i18n";
 
 const languages = [
  { id: "en" as Language, flag: "🌍", name: "English", cta: "Continue in English", preview: "Your safe space, always here for you." },
@@ -10,8 +12,13 @@ const languages = [
 ];
 
 export default function Step2({ state, onNext, onBack, updateState }: StepProps) {
+ const { setLanguage } = useLanguage();
+ const t = useOnboardingText();
+
+ // Save her choice and switch the whole app to that language straight away.
  const handleSelect = (lang: Language) => {
  updateState({ languagePreference: lang });
+ setLanguage(lang);
  };
 
  const selectedLang = languages.find((l) => l.id === state.languagePreference);
@@ -23,14 +30,14 @@ export default function Step2({ state, onNext, onBack, updateState }: StepProps)
  <button
  onClick={onBack}
  className="text-sm text-warm-gray-400 hover:text-warm-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-100 rounded-lg px-2 py-1"
- aria-label="Go back to previous step"
+ aria-label={t.common.backAria}
  >
- ← Back
+ {t.common.back}
  </button>
  </div>
 
  <h1 className="font-heading text-2xl sm:text-3xl font-bold text-warm-gray-900 mb-2 text-center">
- Choose your language
+ {t.step2.title}
  </h1>
  <p className="text-warm-gray-500 mb-8 text-center text-sm">
  Choisissez votre langue / Wich langwej yu want?
@@ -68,7 +75,7 @@ export default function Step2({ state, onNext, onBack, updateState }: StepProps)
  disabled={!state.languagePreference}
  className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:from-primary-600 hover:to-primary-700 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-4 focus:ring-primary-200"
  >
- {selectedLang ? selectedLang.cta : "Continue"}
+ {selectedLang ? selectedLang.cta : t.common.continue}
  </button>
  </div>
  );
