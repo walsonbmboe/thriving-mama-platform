@@ -45,7 +45,7 @@ export default function Step0({ onNext }: StepProps) {
  <h2 className="font-heading text-xl font-bold text-warm-gray-900 mb-2">{t.mamaTitle}</h2>
  <p className="text-sm text-warm-gray-500">{t.mamaDesc}</p>
  <div className="absolute top-4 right-4 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
- <svg className="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+ <svg className="w-4 h-4 text-primary-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
  </div>
  </button>
 

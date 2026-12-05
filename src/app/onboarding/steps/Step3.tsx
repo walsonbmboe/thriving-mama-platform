@@ -125,7 +125,7 @@ export default function Step3({ state, onNext, onBack, updateState }: StepProps)
  <button
  onClick={() => setSubStep(3)}
  disabled={state.challenges.length === 0}
- className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed mx-auto block focus:outline-none focus:ring-4 focus:ring-primary-200"
+ className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-primary-700 to-primary-800 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed mx-auto block focus:outline-none focus:ring-4 focus:ring-primary-200"
  >
  {text.common.continue}
  </button>

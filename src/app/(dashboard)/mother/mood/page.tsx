@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { authFetch } from "@/lib/auth/authFetch";
 import { usePageText } from "@/lib/i18n/usePageText";
 import { moodText, type MoodText } from "./i18n";
+import MoodIcon from "@/components/mood/MoodIcon";
 
 // A normalized entry shape the UI renders. We accept both the API item
 // shape ({ timestamp, rating, note }) and the mock shape ({ date, rating,
@@ -243,8 +244,8 @@ export default function MoodPage() {
                     }`}
                     aria-label={t.rateAria.replace("{label}", t.labels[rating])}
                   >
-                    <span className="text-2xl">{moodLabels[rating].emoji}</span>
-                    <span className="text-xs mt-1 text-warm-gray-600">{t.labels[rating]}</span>
+                    <MoodIcon rating={rating} size={30} className="text-brown" />
+                    <span className="text-xs mt-1 text-warm-gray-700 text-center leading-tight">{t.labels[rating]}</span>
                   </button>
                 ))}
               </div>
@@ -308,13 +309,6 @@ export default function MoodPage() {
           <div className="flex items-end gap-1 h-48 px-2">
             {chartData.map((entry, index) => {
               const height = (entry.rating / maxRating) * 100;
-              const colors = [
-                "bg-red-400",
-                "bg-orange-400",
-                "bg-sunshine-400",
-                "bg-accent-400",
-                "bg-green-400",
-              ];
               return (
                 <div
                   key={index}
@@ -322,7 +316,7 @@ export default function MoodPage() {
                   title={`${entry.date}: ${t.labels[entry.rating] || "N/A"}${entry.note ? ` - ${entry.note}` : ""}`}
                 >
                   <div
-                    className={`w-full rounded-t-sm ${colors[entry.rating - 1]} transition-all hover:opacity-80`}
+                    className="w-full rounded-t-sm bg-earth-300 transition-all hover:bg-earth-400"
                     style={{ height: `${height}%` }}
                   />
                 </div>
@@ -337,9 +331,10 @@ export default function MoodPage() {
           </div>
 
           <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-warm-gray-100">
-            {Object.entries(moodLabels).map(([rating, { emoji }]) => (
+            {Object.keys(moodLabels).map((rating) => (
               <span key={rating} className="flex items-center gap-1 text-xs text-warm-gray-600">
-                {emoji} {t.labels[Number(rating)]}
+                <MoodIcon rating={Number(rating)} size={16} className="text-brown" />
+                {t.labels[Number(rating)]}
               </span>
             ))}
           </div>
@@ -354,7 +349,7 @@ export default function MoodPage() {
         <div className="space-y-3">
           {recentEntries.map((entry, index) => (
             <div key={`${entry.date}-${index}`} className="flex items-center gap-4 py-2 border-b border-warm-gray-50 last:border-0">
-              <span className="text-2xl">{moodLabels[entry.rating]?.emoji}</span>
+              <MoodIcon rating={entry.rating} size={28} className="text-brown" />
               <div className="flex-1">
                 <p className="text-sm font-medium text-warm-gray-700">{entry.date}</p>
                 {entry.note && (

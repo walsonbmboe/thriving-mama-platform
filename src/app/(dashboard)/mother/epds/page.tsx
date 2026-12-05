@@ -62,12 +62,14 @@ function normalizeMockResults(): HistoryEntry[] {
   }));
 }
 
+// Design pack: EPDS uses neutral typography only. No traffic-light colours or
+// reward graphics; the words carry the meaning. Red is reserved for the
+// emergency actions inside the hotline list.
 function getScoreMessage(score: number, t: EpdsText) {
-  if (score < 10)
-    return { ...t.low, color: "text-accent-600", bg: "bg-accent-50" };
-  if (score < 13)
-    return { ...t.moderate, color: "text-sunshine-600", bg: "bg-sunshine-50" };
-  return { ...t.high, color: "text-red-600", bg: "bg-red-50" };
+  const neutral = { color: "text-warm-gray-800", bg: "bg-cream" };
+  if (score < 10) return { ...t.low, ...neutral };
+  if (score < 13) return { ...t.moderate, ...neutral };
+  return { ...t.high, ...neutral };
 }
 
 function EPDSContent() {
@@ -231,7 +233,7 @@ function EPDSContent() {
             <p className="text-warm-gray-600 mb-6">{result.message}</p>
 
             {submitResult.crisisEscalation ? (
-              <div className="mb-6 text-left rounded-2xl border-2 border-red-200 bg-white p-5">
+              <div className="mb-6 text-left rounded-2xl border border-warm-gray-200 bg-white p-5">
                 <HotlineList
                   countryCode={countryCode}
                   introMessage={
@@ -255,7 +257,7 @@ function EPDSContent() {
                 {t.bookCounselor}
               </Button>
             ) : (
-              <p className="text-sm text-accent-600 font-medium mb-2">
+              <p className="text-sm text-warm-gray-700 mb-2">
                 {t.keepGoing}
               </p>
             )}
@@ -306,7 +308,7 @@ function EPDSContent() {
         {/* Progress bar */}
         <div className="w-full bg-warm-gray-200 rounded-full h-2 mb-8 max-w-lg mx-auto">
           <div
-            className="bg-gradient-to-r from-primary-400 to-secondary-500 h-2 rounded-full transition-all duration-300"
+            className="bg-earth-500 h-2 rounded-full transition-all duration-300"
             style={{ width: `${((currentQuestion + 1) / 10) * 100}%` }}
           />
         </div>
@@ -383,12 +385,7 @@ function EPDSContent() {
               .reverse()
               .map((result) => {
                 const height = (result.score / 30) * 100;
-                const color =
-                  result.score >= 13
-                    ? "bg-red-400"
-                    : result.score >= 10
-                    ? "bg-sunshine-400"
-                    : "bg-accent-400";
+                const color = "bg-earth-300";
                 return (
                   <div
                     key={result.key}
@@ -409,16 +406,10 @@ function EPDSContent() {
               })}
           </div>
         )}
-        <div className="flex gap-4 mt-4 pt-4 border-t border-warm-gray-100 text-xs">
-          <span className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded bg-accent-400" /> {t.legendLow}
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded bg-sunshine-400" /> {t.legendModerate}
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded bg-red-400" /> {t.legendHigh}
-          </span>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-4 pt-4 border-t border-warm-gray-100 text-xs text-warm-gray-600">
+          <span>{t.legendLow}</span>
+          <span>{t.legendModerate}</span>
+          <span>{t.legendHigh}</span>
         </div>
       </Card>
 

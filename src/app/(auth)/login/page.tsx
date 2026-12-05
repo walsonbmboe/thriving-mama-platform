@@ -95,7 +95,7 @@ export default function LoginPage() {
  </form>
  <p className="mt-6 text-center text-sm text-warm-gray-600">
  {t.auth.noAccount}{" "}
- <Link href="/register" className="font-semibold text-primary-600 hover:text-primary-700">{t.auth.createHere}</Link>
+ <Link href="/register" className="font-semibold text-primary-700 hover:text-primary-800">{t.auth.createHere}</Link>
  </p>
  </div>
  </main>

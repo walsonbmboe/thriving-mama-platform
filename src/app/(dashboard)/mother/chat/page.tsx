@@ -9,6 +9,7 @@ import { useProfile } from "@/lib/auth/useProfile";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { usePageText } from "@/lib/i18n/usePageText";
 import { chatText } from "./i18n";
+import BloomAvatar from "@/components/chat/BloomAvatar";
 
 interface ChatMessage {
   id: string;
@@ -139,14 +140,23 @@ export default function ChatPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-12rem)]">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-warm-gray-900">{pt.title}</h1>
-          <p className="text-sm text-warm-gray-500">{pt.subtitle}</p>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <BloomAvatar size={44} className="mt-0.5" />
+          <div>
+            <h1 className="font-heading text-2xl font-bold text-warm-gray-900 flex items-center gap-2">
+              {pt.title}
+              <span className="rounded-md bg-warm-gray-200 px-1.5 py-0.5 text-xs font-bold text-warm-gray-700">
+                {pt.aiBadge}
+              </span>
+            </h1>
+            <p className="text-sm text-warm-gray-500">{pt.subtitle}</p>
+            <p className="mt-1 text-xs text-warm-gray-500">{pt.aiDisclaimer}</p>
+          </div>
         </div>
         <button
           onClick={handleNewConversation}
-          className="px-4 py-2 text-sm font-medium text-primary-600 border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors"
+          className="px-4 py-2 text-sm font-medium text-primary-700 border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors"
           aria-label={pt.newConversationAria}
         >
           {pt.newConversation}
@@ -163,7 +173,7 @@ export default function ChatPage() {
             <div key={message.id}>
               {/* Her country's hotlines, shown once, on the latest HIGH/CRITICAL reply */}
               {message.id === latestCrisisId && (
-                <div className="mb-3 p-4 bg-red-50 border-2 border-red-200 rounded-xl">
+                <div className="mb-3 p-4 bg-cream border border-warm-gray-200 rounded-xl">
                   <HotlineList
                     countryCode={profile?.countryCode ?? undefined}
                     introMessage={t.crisis.chatBannerIntro}
@@ -176,16 +186,17 @@ export default function ChatPage() {
                 <div
                   className={`max-w-[80%] rounded-2xl px-4 py-3 ${
                     message.role === "user"
-                      ? "bg-primary-500 text-white rounded-br-sm"
+                      ? "bg-primary-700 text-white rounded-br-sm"
                       : "bg-warm-gray-100 text-warm-gray-800 rounded-bl-sm"
                   }`}
                 >
                   {message.role === "assistant" && (
                     <div className="flex items-center gap-2 mb-1">
-                      <div className="w-5 h-5 bg-gradient-to-br from-primary-400 to-secondary-500 rounded-full flex items-center justify-center">
-                        <span className="text-white text-[8px] font-bold">TM</span>
-                      </div>
+                      <BloomAvatar size={20} />
                       <span className="text-xs font-semibold text-warm-gray-500">{pt.coachName}</span>
+                      <span className="rounded bg-warm-gray-200 px-1 text-[10px] font-bold text-warm-gray-700">
+                        {pt.aiBadge}
+                      </span>
                     </div>
                   )}
                   <p className="text-sm whitespace-pre-wrap leading-relaxed">{message.content}</p>
@@ -223,7 +234,7 @@ export default function ChatPage() {
             <button
               onClick={handleSend}
               disabled={!input.trim() || isTyping}
-              className="px-5 py-3 bg-primary-500 text-white rounded-xl font-semibold hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-5 py-3 bg-primary-700 text-white rounded-xl font-semibold hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               aria-label={pt.sendAria}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

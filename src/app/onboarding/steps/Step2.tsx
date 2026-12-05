@@ -73,7 +73,7 @@ export default function Step2({ state, onNext, onBack, updateState }: StepProps)
  <button
  onClick={onNext}
  disabled={!state.languagePreference}
- className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:from-primary-600 hover:to-primary-700 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-4 focus:ring-primary-200"
+ className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-primary-700 to-primary-800 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:from-primary-800 hover:to-primary-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-4 focus:ring-primary-200"
  >
  {selectedLang ? selectedLang.cta : t.common.continue}
  </button>

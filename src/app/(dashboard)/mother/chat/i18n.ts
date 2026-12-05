@@ -10,6 +10,8 @@ export interface ChatText {
   inputAria: string;
   sendAria: string;
   emptyState: string;
+  aiBadge: string;
+  aiDisclaimer: string;
 }
 
 export const chatText: Record<"en" | "fr" | "pcm", ChatText> = {
@@ -23,6 +25,9 @@ export const chatText: Record<"en" | "fr" | "pcm", ChatText> = {
     inputAria: "Chat message input",
     sendAria: "Send message",
     emptyState: "Hello Mama. How are you feeling today? You can write in any language you like.",
+    aiBadge: "AI",
+    aiDisclaimer:
+      "You are talking to an AI, not a person. It is not a substitute for a doctor, counselor or emergency care.",
   },
   fr: {
     title: "Coach IA",
@@ -35,6 +40,9 @@ export const chatText: Record<"en" | "fr" | "pcm", ChatText> = {
     sendAria: "Envoyer le message",
     emptyState:
       "Bonjour Mama. Comment vous sentez-vous aujourd'hui ? Vous pouvez écrire dans la langue de votre choix.",
+    aiBadge: "IA",
+    aiDisclaimer:
+      "Vous parlez à une intelligence artificielle, pas à une personne. Elle ne remplace pas un médecin, un conseiller ou les services d'urgence.",
   },
   pcm: {
     title: "AI Coach",
@@ -46,5 +54,8 @@ export const chatText: Record<"en" | "fr" | "pcm", ChatText> = {
     inputAria: "Message box",
     sendAria: "Send message",
     emptyState: "How you dey, Mama? How body dey today? You fit write for any language wey you like.",
+    aiBadge: "AI",
+    aiDisclaimer:
+      "Na AI you dey talk to, no be person. E no fit replace doctor, counselor or emergency help.",
   },
 };

@@ -6,6 +6,7 @@ import HotlineList from "@/components/crisis/HotlineList";
 import { useProfile } from "@/lib/auth/useProfile";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { COUNTRIES } from "@/app/onboarding/types";
+import { Phone } from "lucide-react";
 
 /*
  * The crisis help screen. Used by:
@@ -26,10 +27,9 @@ export default function CrisisSupportContent({ variant }: { variant: "mother" | 
     <div className="min-h-[70vh] flex flex-col items-center px-4 py-12">
       <div className="max-w-3xl w-full">
         <div className="text-center">
-          <div className="w-20 h-20 mx-auto mb-6 bg-red-100 rounded-full flex items-center justify-center">
-            <span className="text-4xl" aria-hidden="true">
-              🩷
-            </span>
+          {/* Simple functional icon only (design pack: no faces, emoji or animation here) */}
+          <div className="w-16 h-16 mx-auto mb-6 bg-accent-50 border border-accent-200 rounded-full flex items-center justify-center">
+            <Phone className="w-7 h-7 text-accent-700" aria-hidden="true" strokeWidth={1.8} />
           </div>
           <h1 className="font-heading text-3xl font-bold text-warm-gray-900 mb-4">{t.crisis.title}</h1>
           <p className="text-warm-gray-600 mb-6 leading-relaxed max-w-lg mx-auto">{t.crisis.intro}</p>
@@ -70,7 +70,7 @@ export default function CrisisSupportContent({ variant }: { variant: "mother" | 
             <>
               <Link
                 href="/mother/chat"
-                className="block w-full px-8 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 text-center focus:outline-none focus:ring-4 focus:ring-primary-200"
+                className="block w-full px-8 py-4 bg-gradient-to-r from-primary-700 to-primary-800 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 text-center focus:outline-none focus:ring-4 focus:ring-primary-200"
               >
                 {t.crisis.talkToCoach}
               </Link>
@@ -89,13 +89,13 @@ export default function CrisisSupportContent({ variant }: { variant: "mother" | 
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Link
                   href="/register"
-                  className="px-6 py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-xl shadow hover:shadow-lg transition-all"
+                  className="px-6 py-3 bg-gradient-to-r from-primary-700 to-primary-800 text-white font-semibold rounded-xl shadow hover:shadow-lg transition-all"
                 >
                   {t.crisis.createAccount}
                 </Link>
                 <Link
                   href="/login"
-                  className="px-6 py-3 border border-primary-300 text-primary-600 font-semibold rounded-xl hover:bg-primary-50 transition-colors"
+                  className="px-6 py-3 border border-primary-300 text-primary-700 font-semibold rounded-xl hover:bg-primary-50 transition-colors"
                 >
                   {t.crisis.logIn}
                 </Link>

@@ -20,7 +20,7 @@ export default function LanguageSwitcher() {
           onClick={() => setLanguage(option.value)}
           className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
             language === option.value
-              ? "bg-white text-primary-600 shadow-sm"
+              ? "bg-white text-primary-700 shadow-sm"
               : "text-warm-gray-500 hover:text-warm-gray-700"
           }`}
           aria-label={`Switch language to ${option.label}`}

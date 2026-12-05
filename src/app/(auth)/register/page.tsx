@@ -131,8 +131,8 @@ export default function RegisterPage() {
 
  {/* Toggle: email or phone */}
  <div className="flex items-center gap-3 p-3 bg-warm-gray-50 rounded-xl">
- <button type="button" onClick={() => setFormData(p => ({...p, usePhone: false}))} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${!formData.usePhone ? "bg-white shadow-sm text-primary-600" : "text-warm-gray-500"}`}>{t.auth.emailTab}</button>
- <button type="button" onClick={() => setFormData(p => ({...p, usePhone: true}))} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${formData.usePhone ? "bg-white shadow-sm text-primary-600" : "text-warm-gray-500"}`}>{t.auth.phoneTab}</button>
+ <button type="button" onClick={() => setFormData(p => ({...p, usePhone: false}))} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${!formData.usePhone ? "bg-white shadow-sm text-primary-700" : "text-warm-gray-500"}`}>{t.auth.emailTab}</button>
+ <button type="button" onClick={() => setFormData(p => ({...p, usePhone: true}))} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${formData.usePhone ? "bg-white shadow-sm text-primary-700" : "text-warm-gray-500"}`}>{t.auth.phoneTab}</button>
  </div>
 
  {!formData.usePhone ? (
@@ -187,7 +187,7 @@ export default function RegisterPage() {
  </form>
  <p className="mt-6 text-center text-sm text-warm-gray-600">
  {t.auth.haveAccount}{" "}
- <Link href="/login" className="font-semibold text-primary-600 hover:text-primary-700">{t.auth.signInLink}</Link>
+ <Link href="/login" className="font-semibold text-primary-700 hover:text-primary-800">{t.auth.signInLink}</Link>
  </p>
  </div>
  </main>

@@ -53,7 +53,7 @@ export const epdsText: Record<"en" | "fr" | "pcm", EpdsText> = {
     outOf30: "out of 30",
     low: {
       level: "Low risk",
-      message: "Your score suggests you're coping well. Keep up the good work!",
+      message: "Your score suggests you are coping right now. You can check in again any time.",
     },
     moderate: {
       level: "Moderate risk",
@@ -70,7 +70,7 @@ export const epdsText: Record<"en" | "fr" | "pcm", EpdsText> = {
       "Your answers suggest you would benefit from additional support. Please reach out.",
     talkToCoach: "Talk to the AI Coach now",
     bookCounselor: "Book a Counselor Session",
-    keepGoing: "Keep nurturing yourself - you're doing great.",
+    keepGoing: "Thank you for completing this check-in.",
     continueDashboard: "Continue to my dashboard",
     backToHistory: "Back to History",
     takeNew: "Take New Screening",
@@ -98,7 +98,7 @@ export const epdsText: Record<"en" | "fr" | "pcm", EpdsText> = {
     outOf30: "sur 30",
     low: {
       level: "Risque faible",
-      message: "Votre score suggère que vous faites bien face. Continuez comme ça !",
+      message: "Votre score suggère que vous faites face en ce moment. Vous pouvez refaire le point à tout moment.",
     },
     moderate: {
       level: "Risque modéré",
@@ -116,7 +116,7 @@ export const epdsText: Record<"en" | "fr" | "pcm", EpdsText> = {
       "Vos réponses suggèrent qu'un soutien supplémentaire vous ferait du bien. N'hésitez pas à demander de l'aide.",
     talkToCoach: "Parler au Coach IA maintenant",
     bookCounselor: "Réserver une séance avec un conseiller",
-    keepGoing: "Continuez à prendre soin de vous - vous vous en sortez très bien.",
+    keepGoing: "Merci d'avoir répondu à ce questionnaire.",
     continueDashboard: "Aller à mon tableau de bord",
     backToHistory: "Retour à l'historique",
     takeNew: "Faire un nouveau questionnaire",
@@ -142,7 +142,7 @@ export const epdsText: Record<"en" | "fr" | "pcm", EpdsText> = {
     outOf30: "out of 30",
     low: {
       level: "Low risk",
-      message: "Your score show say you dey manage well. Continue like that!",
+      message: "Your score show say you dey manage for now. You fit check in again any time.",
     },
     moderate: {
       level: "Medium risk",
@@ -156,7 +156,7 @@ export const epdsText: Record<"en" | "fr" | "pcm", EpdsText> = {
     crisisIntroSelfHarm: "Your answers show say extra support go help you. Abeg reach out.",
     talkToCoach: "Talk to the AI Coach now",
     bookCounselor: "Book Counselor Session",
-    keepGoing: "Continue to take care of yourself - you dey try well well.",
+    keepGoing: "Thank you say you finish this check-up.",
     continueDashboard: "Go to my page",
     backToHistory: "Go back to history",
     takeNew: "Do new check-up",

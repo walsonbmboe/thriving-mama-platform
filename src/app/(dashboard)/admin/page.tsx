@@ -26,7 +26,7 @@ export default function AdminDashboard() {
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
               activeTab === tab
-                ? "bg-primary-500 text-white"
+                ? "bg-primary-700 text-white"
                 : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"
             }`}
           >
@@ -119,7 +119,7 @@ export default function AdminDashboard() {
                       </span>
                     </td>
                     <td className="py-3 px-2">
-                      <button className="text-xs text-primary-600 hover:text-primary-700 font-medium">
+                      <button className="text-xs text-primary-700 hover:text-primary-800 font-medium">
                         {user.isActive ? "Deactivate" : "Activate"}
                       </button>
                     </td>

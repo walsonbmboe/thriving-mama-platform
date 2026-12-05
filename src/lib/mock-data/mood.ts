@@ -37,10 +37,12 @@ export const mockMoodHistory: MoodEntry[] = [
   { date: "2026-05-19", rating: 3 },
 ];
 
+// One neutral style for every mood (design pack: no red failure cues, no rewards).
+const NEUTRAL = "bg-warm-gray-100 text-warm-gray-700 border-warm-gray-200";
 export const moodLabels: Record<number, { label: string; emoji: string; color: string }> = {
-  1: { label: "Very Low", emoji: "😢", color: "bg-red-100 text-red-700 border-red-200" },
-  2: { label: "Low", emoji: "😔", color: "bg-orange-100 text-orange-700 border-orange-200" },
-  3: { label: "Okay", emoji: "😐", color: "bg-sunshine-100 text-sunshine-700 border-sunshine-200" },
-  4: { label: "Good", emoji: "😊", color: "bg-accent-100 text-accent-700 border-accent-200" },
-  5: { label: "Very Well", emoji: "🌟", color: "bg-green-100 text-green-700 border-green-200" },
+  1: { label: "Very low", emoji: "😢", color: NEUTRAL },
+  2: { label: "Low", emoji: "😔", color: NEUTRAL },
+  3: { label: "Okay", emoji: "😐", color: NEUTRAL },
+  4: { label: "Good", emoji: "😊", color: NEUTRAL },
+  5: { label: "Very good", emoji: "🌟", color: NEUTRAL },
 };

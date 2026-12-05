@@ -9,7 +9,7 @@ export default function PublicCrisisPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 bg-gradient-to-b from-red-50 to-warm-gray-50">
+      <main className="flex-1 bg-cream">
         <CrisisSupportContent variant="public" />
       </main>
       <Footer />

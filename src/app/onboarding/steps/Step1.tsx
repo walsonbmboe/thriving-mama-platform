@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { StepProps, WellbeingStatus } from "../types";
 import { useOnboardingText } from "../i18n";
+import { Cloud, Leaf, LifeBuoy, type LucideIcon } from "lucide-react";
 
 export default function Step1({ state, onNext, updateState }: StepProps) {
  const [isPlaying, setIsPlaying] = useState(false);
@@ -22,10 +23,11 @@ export default function Step1({ state, onNext, updateState }: StepProps) {
  setIsPlaying(!isPlaying);
  };
 
- const cards: { status: WellbeingStatus; emoji: string; title: string; desc: string; danger?: boolean }[] = [
- { status: "okay", emoji: "🌿", title: t.okayTitle, desc: t.okayDesc },
- { status: "struggling", emoji: "🌧️", title: t.strugglingTitle, desc: t.strugglingDesc },
- { status: "crisis", emoji: "🆘", title: t.crisisTitle, desc: t.crisisDesc, danger: true },
+ // Neutral line icons (design pack: no emotional imagery on sensitive questions).
+ const cards: { status: WellbeingStatus; Icon: LucideIcon; title: string; desc: string; danger?: boolean }[] = [
+ { status: "okay", Icon: Leaf, title: t.okayTitle, desc: t.okayDesc },
+ { status: "struggling", Icon: Cloud, title: t.strugglingTitle, desc: t.strugglingDesc },
+ { status: "crisis", Icon: LifeBuoy, title: t.crisisTitle, desc: t.crisisDesc, danger: true },
  ];
 
  return (
@@ -74,7 +76,9 @@ export default function Step1({ state, onNext, updateState }: StepProps) {
  aria-label={card.title}
  >
  <div className="flex items-center gap-4">
- <span className="text-3xl group-hover:scale-110 transition-transform">{card.emoji}</span>
+ <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center ${card.danger ? "bg-red-50 text-red-700" : "bg-cream text-brown"}`}>
+ <card.Icon className="w-6 h-6" strokeWidth={1.8} aria-hidden="true" />
+ </span>
  <div>
  <h3 className="font-semibold text-warm-gray-900">{card.title}</h3>
  <p className="text-sm text-warm-gray-500 mt-0.5">{card.desc}</p>

@@ -43,7 +43,7 @@ export const moodText: Record<"en" | "fr" | "pcm", MoodText> = {
     takeEpds: "Take the EPDS check",
     talkToCoach: "Talk to the AI Coach",
     rateAria: "Rate mood as {label}",
-    labels: { 1: "Very Low", 2: "Low", 3: "Okay", 4: "Good", 5: "Very Well" },
+    labels: { 1: "Very low", 2: "Low", 3: "Okay", 4: "Good", 5: "Very good" },
     noteDefault: "Add a note (optional)",
     noteLow: "Want to share what's weighing on you?",
     noteOkay: "Anything on your mind today?",

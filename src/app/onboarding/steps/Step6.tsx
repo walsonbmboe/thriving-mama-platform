@@ -33,7 +33,7 @@ export default function Step6(_props: StepProps) {
 
  <button
  onClick={handleEnter}
- className="px-10 py-4 bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold text-lg rounded-xl shadow-lg hover:shadow-xl hover:from-primary-600 hover:to-secondary-600 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-200"
+ className="px-10 py-4 bg-gradient-to-r from-primary-700 to-secondary-700 text-white font-semibold text-lg rounded-xl shadow-lg hover:shadow-xl hover:from-primary-800 hover:to-secondary-800 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-200"
  >
  {t.enter}
  </button>

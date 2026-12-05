@@ -69,7 +69,7 @@ export default function FamilyPortalPage() {
                   onClick={() => setSelectedType(type)}
                   className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                     selectedType === type
-                      ? "bg-primary-500 text-white"
+                      ? "bg-primary-700 text-white"
                       : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"
                   }`}
                 >

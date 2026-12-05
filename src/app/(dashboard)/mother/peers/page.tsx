@@ -689,13 +689,13 @@ export default function PeersPage() {
           onClick={() => setActiveTab("connections")}
           className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
             activeTab === "connections"
-              ? "bg-primary-500 text-white"
+              ? "bg-primary-700 text-white"
               : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"
           }`}
         >
           {fill(t.myConnections, { n: active.length })}
           {incoming.length > 0 && (
-            <span className="ml-2 rounded-full bg-accent-500 px-2 py-0.5 text-xs text-white">
+            <span className="ml-2 rounded-full bg-accent-700 px-2 py-0.5 text-xs text-white">
               {fill(t.newBadge, { n: incoming.length })}
             </span>
           )}
@@ -704,7 +704,7 @@ export default function PeersPage() {
           onClick={() => setActiveTab("matches")}
           className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
             activeTab === "matches"
-              ? "bg-primary-500 text-white"
+              ? "bg-primary-700 text-white"
               : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"
           }`}
         >
@@ -712,7 +712,7 @@ export default function PeersPage() {
         </button>
         <button
           onClick={openEditAbout}
-          className="ml-auto text-xs text-primary-600 underline hover:text-primary-700"
+          className="ml-auto text-xs text-primary-700 underline hover:text-primary-800"
         >
           {t.editProfile}
         </button>
@@ -769,7 +769,7 @@ export default function PeersPage() {
                     </div>
                     <div className="mt-3 flex items-center justify-center gap-1">
                       <span className="text-xs text-warm-gray-500">{t.match}</span>
-                      <span className="text-xs font-bold text-primary-600">{match.matchScore}%</span>
+                      <span className="text-xs font-bold text-primary-700">{match.matchScore}%</span>
                     </div>
                     <Button
                       variant="outline"
@@ -828,7 +828,7 @@ export default function PeersPage() {
                       </Button>
                       <button
                         onClick={() => viewConnection(conn)}
-                        className="text-xs text-primary-600 underline hover:text-primary-700"
+                        className="text-xs text-primary-700 underline hover:text-primary-800"
                       >
                         {t.viewProfile}
                       </button>
@@ -842,7 +842,7 @@ export default function PeersPage() {
             {active.length === 0 ? (
               <p className="text-xs text-warm-gray-500 mb-2">
                 {t.noConversations}{" "}
-                <button className="text-primary-600 underline" onClick={() => setActiveTab("matches")}>
+                <button className="text-primary-700 underline" onClick={() => setActiveTab("matches")}>
                   {t.findPeers}
                 </button>
               </p>
@@ -957,7 +957,7 @@ export default function PeersPage() {
                       <div
                         className={`max-w-[75%] rounded-2xl px-4 py-2 ${
                           msg.isMine
-                            ? "bg-primary-500 text-white rounded-br-sm"
+                            ? "bg-primary-700 text-white rounded-br-sm"
                             : "bg-warm-gray-100 text-warm-gray-800 rounded-bl-sm"
                         }`}
                       >
@@ -1057,7 +1057,7 @@ export default function PeersPage() {
                   {score !== null && (
                     <p className="mt-2 text-sm">
                       <span className="text-warm-gray-500">{t.match} </span>
-                      <span className="font-bold text-primary-600">{score}%</span>
+                      <span className="font-bold text-primary-700">{score}%</span>
                     </p>
                   )}
                 </div>

@@ -26,14 +26,13 @@ const TYPE_ORDER: Record<HotlineType, number> = {
 function badgeClasses(type: HotlineType): string {
   switch (type) {
     case "emergency":
-      // terracotta
-      return "bg-[#fde8e6] text-[#db5a47]";
+      return "bg-red-100 text-red-800";
     case "maternal":
-      return "bg-primary-100 text-primary-700";
+      return "bg-primary-100 text-primary-800";
     case "psychiatric":
-      return "bg-accent-100 text-accent-700";
+      return "bg-accent-100 text-accent-800";
     case "counselor":
-      return "bg-white/20 text-white";
+      return "bg-white text-accent-800 border border-accent-200";
     default:
       return "bg-warm-gray-100 text-warm-gray-700";
   }
@@ -54,20 +53,12 @@ function whatsappHref(rawNumber: string): string {
   return `https://wa.me/${cleaned}`;
 }
 
-function LoadingSkeleton() {
+// Static, no animation (design pack: no animations on crisis screens).
+function LoadingState({ text }: { text: string }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {[0, 1, 2].map((i) => (
-        <div
-          key={i}
-          className="animate-pulse rounded-2xl border border-warm-gray-200 bg-warm-gray-100 p-5"
-        >
-          <div className="mb-3 h-4 w-2/3 rounded bg-warm-gray-200" />
-          <div className="mb-2 h-6 w-1/2 rounded bg-warm-gray-200" />
-          <div className="h-3 w-1/3 rounded bg-warm-gray-200" />
-        </div>
-      ))}
-    </div>
+    <p className="rounded-2xl border border-warm-gray-200 bg-white p-5 text-sm text-warm-gray-600" role="status">
+      {text}
+    </p>
   );
 }
 
@@ -82,25 +73,22 @@ function HotlineCard({ hotline }: { hotline: Hotline }) {
   const isCounselor = hotline.type === "counselor";
   const isEmergency = hotline.type === "emergency";
 
+  // Design pack (crisis): calm off-white and muted green; red only for emergency lines.
   const containerClasses = isCounselor
-    ? "sm:col-span-2 rounded-2xl border border-transparent bg-gradient-to-r from-primary-500 to-secondary-500 p-6 text-white shadow-md"
+    ? "sm:col-span-2 rounded-2xl border border-accent-200 bg-accent-50 p-6 shadow-sm"
     : isEmergency
-    ? "rounded-2xl border-2 border-[#f5b8b0] bg-red-50 p-5 shadow-sm"
-    : "rounded-2xl border border-primary-100 bg-warm-white p-5 shadow-sm";
+    ? "rounded-2xl border-2 border-red-200 bg-red-50 p-5 shadow-sm"
+    : "rounded-2xl border border-warm-gray-200 bg-white p-5 shadow-sm";
 
-  const nameClasses = isCounselor
-    ? "font-semibold text-white"
-    : "font-semibold text-warm-gray-900";
+  const nameClasses = "font-semibold text-warm-gray-900";
 
-  const numberClasses = isCounselor
-    ? "text-lg font-bold text-white"
-    : isEmergency
-    ? "text-lg font-bold text-[#db5a47]"
-    : "text-lg font-bold text-primary-600";
+  const numberClasses = isEmergency
+    ? "text-lg font-bold text-red-700"
+    : isCounselor
+    ? "text-lg font-bold text-accent-800"
+    : "text-lg font-bold text-primary-700";
 
-  const availableClasses = isCounselor
-    ? "text-sm text-white/80"
-    : "text-sm text-warm-gray-500";
+  const availableClasses = "text-sm text-warm-gray-600";
 
   return (
     <div className={containerClasses}>
@@ -130,7 +118,7 @@ function HotlineCard({ hotline }: { hotline: Hotline }) {
             href={whatsappHref(hotline.number)}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm font-medium text-accent-600 hover:text-accent-700"
+            className="text-sm font-medium text-accent-700 underline hover:text-accent-800"
           >
             WhatsApp
           </a>
@@ -141,11 +129,7 @@ function HotlineCard({ hotline }: { hotline: Hotline }) {
             href={hotline.website}
             target="_blank"
             rel="noopener noreferrer"
-            className={`text-sm font-medium ${
-              isCounselor
-                ? "text-white underline"
-                : "text-primary-600 hover:text-primary-700"
-            }`}
+            className="text-sm font-medium text-primary-700 underline hover:text-primary-800"
           >
             {t.crisis.visitWebsite}
           </a>
@@ -155,7 +139,7 @@ function HotlineCard({ hotline }: { hotline: Hotline }) {
       {hotline.bookingUrl && (
         <a
           href={hotline.bookingUrl}
-          className="mt-4 inline-block rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-primary-600 shadow-sm transition-colors hover:bg-warm-gray-50"
+          className="mt-4 inline-block rounded-xl bg-accent-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-accent-800"
         >
           {t.crisis.bookCounselor}
         </a>
@@ -227,9 +211,9 @@ export default function HotlineList({
 
       <div className="mt-6">
         {loading ? (
-          <LoadingSkeleton />
+          <LoadingState text={t.crisis.findingSupport} />
         ) : error ? (
-          <p className="rounded-2xl border border-[#f5b8b0] bg-red-50 p-5 text-[#db5a47]">
+          <p className="rounded-2xl border border-warm-gray-200 bg-white p-5 text-warm-gray-800" role="alert">
             {t.crisis.hotlinesError}
           </p>
         ) : (

@@ -11,19 +11,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean;
 }
 
+// Colours meet WCAG AA contrast (4.5:1) for white or coloured text,
+// following the design pack: darker variants for buttons and text.
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-300 shadow-sm",
+    "bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-300 shadow-sm",
   secondary:
-    "bg-secondary-500 text-white hover:bg-secondary-600 focus:ring-secondary-300 shadow-sm",
+    "bg-secondary-700 text-white hover:bg-secondary-800 focus:ring-secondary-300 shadow-sm",
   accent:
-    "bg-accent-500 text-white hover:bg-accent-600 focus:ring-accent-300 shadow-sm",
+    "bg-accent-700 text-white hover:bg-accent-800 focus:ring-accent-300 shadow-sm",
   outline:
-    "border-2 border-primary-500 text-primary-600 hover:bg-primary-50 focus:ring-primary-300",
+    "border-2 border-primary-700 text-primary-700 hover:bg-primary-50 focus:ring-primary-300",
   ghost:
     "text-warm-gray-600 hover:bg-warm-gray-100 focus:ring-warm-gray-300",
   danger:
-    "bg-red-500 text-white hover:bg-red-600 focus:ring-red-300 shadow-sm",
+    "bg-red-700 text-white hover:bg-red-800 focus:ring-red-300 shadow-sm",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

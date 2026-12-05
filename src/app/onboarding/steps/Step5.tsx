@@ -38,7 +38,7 @@ export default function Step5({ onNext, onBack, updateState }: StepProps) {
  {/* Primary CTA */}
  <button
  onClick={handleBeginEpds}
- className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:from-primary-600 hover:to-primary-700 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-200 mb-4"
+ className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-primary-700 to-primary-800 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:from-primary-800 hover:to-primary-900 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary-200 mb-4"
  >
  {t.begin}
  </button>

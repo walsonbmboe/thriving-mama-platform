@@ -128,7 +128,7 @@ export default function CounselorDashboard() {
                   </div>
                   <p className="text-sm text-warm-gray-600 mt-1">{referral.reason}</p>
                 </div>
-                <button className="px-3 py-1.5 bg-primary-500 text-white rounded-lg text-xs font-semibold hover:bg-primary-600 transition-colors">
+                <button className="px-3 py-1.5 bg-primary-700 text-white rounded-lg text-xs font-semibold hover:bg-primary-800 transition-colors">
                   Mark Reviewed
                 </button>
               </div>
