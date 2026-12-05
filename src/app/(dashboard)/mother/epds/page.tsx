@@ -6,6 +6,8 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import HotlineList from "@/components/crisis/HotlineList";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { authFetch } from "@/lib/auth/authFetch";
+import { useProfile } from "@/lib/auth/useProfile";
 import { epdsQuestions, mockEPDSHistory } from "@/lib/mock-data/epds";
 
 const EPDS_ENDPOINT = "/.netlify/functions/epds";
@@ -100,6 +102,7 @@ function EPDSContent() {
   const [submitResult, setSubmitResult] = useState<SubmitResult | null>(null);
 
   const userId = user?.userId;
+  const { profile } = useProfile();
 
   const loadHistory = useCallback(async () => {
     if (!userId) {
@@ -111,9 +114,7 @@ function EPDSContent() {
 
     setLoading(true);
     try {
-      const res = await fetch(
-        `${EPDS_ENDPOINT}?userId=${encodeURIComponent(userId)}`
-      );
+      const res = await authFetch(EPDS_ENDPOINT);
       if (!res.ok) {
         throw new Error(`Request failed with status ${res.status}`);
       }
@@ -161,10 +162,9 @@ function EPDSContent() {
       if (!userId) {
         throw new Error("No authenticated user");
       }
-      const res = await fetch(EPDS_ENDPOINT, {
+      const res = await authFetch(EPDS_ENDPOINT, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, answers: numericAnswers }),
+        body: JSON.stringify({ answers: numericAnswers }),
       });
       if (!res.ok) {
         throw new Error(`Request failed with status ${res.status}`);
@@ -215,7 +215,8 @@ function EPDSContent() {
   if (showResult && submitResult) {
     const score = submitResult.score;
     const result = getScoreMessage(score);
-    const countryCode = (user as { countryCode?: string })?.countryCode;
+    // Her country comes from her onboarding profile (not her login token).
+    const countryCode = profile?.countryCode ?? undefined;
     return (
       <div>
         <div className="mb-8">

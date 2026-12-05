@@ -6,6 +6,7 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import { mockMoodHistory, moodLabels } from "@/lib/mock-data/mood";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { authFetch } from "@/lib/auth/authFetch";
 
 // A normalized entry shape the UI renders. We accept both the API item
 // shape ({ timestamp, rating, note }) and the mock shape ({ date, rating,
@@ -107,9 +108,7 @@ export default function MoodPage() {
 
     setLoading(true);
     try {
-      const res = await fetch(
-        `${MOOD_ENDPOINT}?userId=${encodeURIComponent(user.userId)}&days=30`
-      );
+      const res = await authFetch(`${MOOD_ENDPOINT}?days=30`);
       if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
 
       const data = await res.json();
@@ -145,11 +144,9 @@ export default function MoodPage() {
 
     setLoading(true);
     try {
-      const res = await fetch(MOOD_ENDPOINT, {
+      const res = await authFetch(MOOD_ENDPOINT, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: user.userId,
           rating: selectedRating,
           note,
           tags: selectedTags,

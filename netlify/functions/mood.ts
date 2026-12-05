@@ -5,6 +5,7 @@ import {
   PutCommand,
   QueryCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { requireUser, AuthError, authErrorResponse } from "../../src/lib/server/auth";
 
 const awsCredentials = {
   accessKeyId: process.env.TM_AWS_ACCESS_KEY_ID || "",
@@ -94,7 +95,7 @@ function hasConsecutiveLowMood(recent: MoodCheckinItem[]): boolean {
   return mostRecent.every((entry) => entry.rating <= LOW_MOOD_RATING);
 }
 
-async function handlePost(event: HandlerEvent) {
+async function handlePost(event: HandlerEvent, userId: string) {
   if (!event.body) {
     return {
       statusCode: 400,
@@ -104,13 +105,14 @@ async function handlePost(event: HandlerEvent) {
   }
 
   const data: MoodCheckinRequest = JSON.parse(event.body);
+  // Always use the ID from her verified login, never one sent in the body.
+  data.userId = userId;
 
-  // Validate userId
-  if (!data.userId) {
+  if (typeof data.note === "string" && data.note.length > 2000) {
     return {
       statusCode: 400,
       headers: CORS_HEADERS,
-      body: JSON.stringify({ error: "Missing required field: userId" }),
+      body: JSON.stringify({ error: "Note is too long" }),
     };
   }
 
@@ -178,17 +180,8 @@ async function handlePost(event: HandlerEvent) {
   };
 }
 
-async function handleGet(event: HandlerEvent) {
+async function handleGet(event: HandlerEvent, userId: string) {
   const params = event.queryStringParameters || {};
-  const userId = params.userId;
-
-  if (!userId) {
-    return {
-      statusCode: 400,
-      headers: CORS_HEADERS,
-      body: JSON.stringify({ error: "Missing required query param: userId" }),
-    };
-  }
 
   // Parse the optional days range, falling back to the default.
   let days = DEFAULT_HISTORY_DAYS;
@@ -227,12 +220,14 @@ const handler: Handler = async (
   }
 
   try {
+    const { userId } = await requireUser(event);
+
     if (event.httpMethod === "POST") {
-      return await handlePost(event);
+      return await handlePost(event, userId);
     }
 
     if (event.httpMethod === "GET") {
-      return await handleGet(event);
+      return await handleGet(event, userId);
     }
 
     return {
@@ -241,6 +236,7 @@ const handler: Handler = async (
       body: JSON.stringify({ error: "Method not allowed" }),
     };
   } catch (error) {
+    if (error instanceof AuthError) return authErrorResponse(error, CORS_HEADERS);
     console.error("Error processing mood check-in:", error);
 
     if (error instanceof SyntaxError) {

@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import Card from "@/components/ui/Card";
-import { useAuth } from "@/lib/auth/AuthContext";
+import HotlineList from "@/components/crisis/HotlineList";
+import { authFetch } from "@/lib/auth/authFetch";
+import { useProfile } from "@/lib/auth/useProfile";
 
 interface ChatMessage {
   id: string;
@@ -30,7 +33,7 @@ function generateNewSessionId(): string {
 }
 
 export default function ChatPage() {
-  const { user } = useAuth();
+  const { profile } = useProfile();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -40,6 +43,11 @@ export default function ChatPage() {
   useEffect(() => {
     setSessionId(getOrCreateSessionId());
   }, []);
+
+  // Only the most recent crisis reply shows the hotline list, so it isn't repeated.
+  const latestCrisisId = [...messages]
+    .reverse()
+    .find((m) => m.role === "assistant" && m.crisisDetected)?.id;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -71,15 +79,21 @@ export default function ChatPage() {
     setIsTyping(true);
 
     try {
-      const response = await fetch("/.netlify/functions/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: user?.userId || "anonymous",
-          sessionId,
-          message: messageText,
-        }),
-      });
+      const send = (sid: string) =>
+        authFetch("/.netlify/functions/chat", {
+          method: "POST",
+          body: JSON.stringify({ sessionId: sid, message: messageText }),
+        });
+
+      let response = await send(sessionId);
+
+      // 403 = this saved conversation doesn't belong to her (e.g. an old one
+      // from before login checks). Start a fresh conversation and try again.
+      if (response.status === 403) {
+        const freshId = generateNewSessionId();
+        setSessionId(freshId);
+        response = await send(freshId);
+      }
 
       if (!response.ok) {
         throw new Error(`Server responded with ${response.status}`);
@@ -102,7 +116,7 @@ export default function ChatPage() {
         id: `msg-${Date.now() + 1}`,
         role: "assistant",
         content:
-          "I'm sorry, I'm having trouble connecting right now. Please try again in a moment. If you need immediate support, please call the crisis line (988) or emergency services (112).",
+          "I'm sorry, I'm having trouble connecting right now. Please try again in a moment. If you need support right now, please open Crisis Support (link below the chat) or call your local emergency number.",
         timestamp: new Date().toISOString(),
       };
 
@@ -142,22 +156,13 @@ export default function ChatPage() {
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {messages.map((message) => (
             <div key={message.id}>
-              {message.crisisDetected && message.role === "assistant" && (
-                <div className="mb-3 p-4 bg-red-50 border border-red-200 rounded-xl">
-                  <div className="flex items-center gap-2 mb-2">
-                    <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                    <span className="font-semibold text-red-800">Crisis Support</span>
-                  </div>
-                  <p className="text-sm text-red-700 mb-2">
-                    It sounds like you may be going through a very difficult time. Please reach out for immediate help:
-                  </p>
-                  <ul className="text-sm text-red-700 space-y-1">
-                    <li><strong>Emergency Services:</strong> 112</li>
-                    <li><strong>Suicide &amp; Crisis Lifeline:</strong> 988</li>
-                    <li><strong>Crisis Text Line:</strong> Text HOME to 741741</li>
-                  </ul>
+              {/* Her country's hotlines, shown once, on the latest HIGH/CRITICAL reply */}
+              {message.id === latestCrisisId && (
+                <div className="mb-3 p-4 bg-red-50 border-2 border-red-200 rounded-xl">
+                  <HotlineList
+                    countryCode={profile?.countryCode ?? undefined}
+                    introMessage="It sounds like you may be going through something very hard right now. Please reach out to one of these people. They are there to help, any time."
+                  />
                 </div>
               )}
               <div
@@ -222,7 +227,11 @@ export default function ChatPage() {
             </button>
           </div>
           <p className="mt-2 text-xs text-warm-gray-400 text-center">
-            If you are in crisis, please call emergency services (112) or the crisis line (988) immediately.
+            If you are in danger or thinking of harming yourself or your baby, please{" "}
+            <Link href="/mother/crisis-support" className="underline font-semibold text-red-600">
+              get help now
+            </Link>{" "}
+            or call your local emergency number.
           </p>
         </div>
       </Card>

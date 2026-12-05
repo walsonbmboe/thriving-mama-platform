@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { OnboardingState, INITIAL_STATE } from "../types";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { authFetch } from "@/lib/auth/authFetch";
 
 const STORAGE_KEY = "thriving-mama-onboarding";
 
@@ -35,11 +36,9 @@ export function useOnboarding() {
     
     savingRef.current = true;
     try {
-      await fetch("/.netlify/functions/onboarding", {
+      await authFetch("/.netlify/functions/onboarding", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: user.userId,
           initialWellbeingStatus: currentState.initialWellbeingStatus,
           languagePreference: currentState.languagePreference,
           babyStage: currentState.babyStage,

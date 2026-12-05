@@ -6,6 +6,7 @@ import {
   QueryCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
+import { requireUser, AuthError, authErrorResponse } from "../../src/lib/server/auth";
 
 const awsCredentials = {
   accessKeyId: process.env.TM_AWS_ACCESS_KEY_ID || "",
@@ -93,7 +94,7 @@ function determineRiskLevel(score: number): RiskLevel {
   return "low";
 }
 
-async function handlePost(event: HandlerEvent) {
+async function handlePost(event: HandlerEvent, userId: string) {
   if (!event.body) {
     return {
       statusCode: 400,
@@ -103,15 +104,8 @@ async function handlePost(event: HandlerEvent) {
   }
 
   const data: EpdsSubmitRequest = JSON.parse(event.body);
-
-  // Validate userId
-  if (!data.userId) {
-    return {
-      statusCode: 400,
-      headers: CORS_HEADERS,
-      body: JSON.stringify({ error: "Missing required field: userId" }),
-    };
-  }
+  // Always use the ID from her verified login, never one sent in the body.
+  data.userId = userId;
 
   // Validate answers array
   if (!isValidAnswers(data.answers)) {
@@ -200,18 +194,7 @@ async function handlePost(event: HandlerEvent) {
   };
 }
 
-async function handleGet(event: HandlerEvent) {
-  const params = event.queryStringParameters || {};
-  const userId = params.userId;
-
-  if (!userId) {
-    return {
-      statusCode: 400,
-      headers: CORS_HEADERS,
-      body: JSON.stringify({ error: "Missing required query param: userId" }),
-    };
-  }
-
+async function handleGet(userId: string) {
   // Newest-first ordering (ScanIndexForward false). "timestamp" is a
   // DynamoDB reserved word, so alias it with an expression attribute name.
   const result = await docClient.send(
@@ -253,12 +236,14 @@ const handler: Handler = async (
   }
 
   try {
+    const { userId } = await requireUser(event);
+
     if (event.httpMethod === "POST") {
-      return await handlePost(event);
+      return await handlePost(event, userId);
     }
 
     if (event.httpMethod === "GET") {
-      return await handleGet(event);
+      return await handleGet(userId);
     }
 
     return {
@@ -267,6 +252,7 @@ const handler: Handler = async (
       body: JSON.stringify({ error: "Method not allowed" }),
     };
   } catch (error) {
+    if (error instanceof AuthError) return authErrorResponse(error, CORS_HEADERS);
     console.error("Error processing EPDS request:", error);
 
     if (error instanceof SyntaxError) {

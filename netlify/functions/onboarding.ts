@@ -6,6 +6,7 @@ import {
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
+import { requireUser, AuthError, authErrorResponse } from "../../src/lib/server/auth";
 
 const awsCredentials = {
   accessKeyId: process.env.TM_AWS_ACCESS_KEY_ID || "",
@@ -66,6 +67,8 @@ const handler: Handler = async (
   }
 
   try {
+    const { userId } = await requireUser(event);
+
     // Parse request body
     if (!event.body) {
       return {
@@ -76,6 +79,8 @@ const handler: Handler = async (
     }
 
     const data: OnboardingRequest = JSON.parse(event.body);
+    // Always use the ID from her verified login, never one sent in the body.
+    data.userId = userId;
 
     // Validate required fields
     for (const field of REQUIRED_FIELDS) {
@@ -150,6 +155,7 @@ const handler: Handler = async (
       }),
     };
   } catch (error) {
+    if (error instanceof AuthError) return authErrorResponse(error, CORS_HEADERS);
     console.error("Error processing onboarding:", error);
 
     if (error instanceof SyntaxError) {

@@ -8,6 +8,8 @@ export interface MamaContext {
   epdsScore?: number;
   epdsDate?: string;
   moodRating?: number;
+  /** Last few mood check-ins, newest first, e.g. "2/5 (16 Jun, tags: Overwhelmed); 3/5 (15 Jun)". */
+  recentMoods?: string;
   initialWellbeingStatus?: 'okay' | 'struggling' | 'crisis';
   sessionCount?: number;
   crisisTier?: string;
@@ -24,6 +26,8 @@ Support around her: ${context.supportNetwork ?? 'not yet shared'}
 Language: ${context.language ?? 'en'}
 Last EPDS score: ${context.epdsScore !== undefined ? `${context.epdsScore}/30 (${context.epdsDate})` : 'not yet taken'}
 Last mood rating: ${context.moodRating !== undefined ? `${context.moodRating}/5` : 'not yet recorded'}
+Mood check-ins this past week (newest first): ${context.recentMoods ?? 'none recorded'}
+(Use her mood and EPDS history gently and only when it helps. Never quote scores back to her like a report, and never diagnose.)
 How she felt when she joined: ${context.initialWellbeingStatus ?? 'unknown'}
 Number of times she has talked to you before: ${context.sessionCount ?? 0}
 ${context.crisisTier ? `\nCRISIS DETECTOR OUTPUT: ${context.crisisTier}` : ''}
@@ -72,6 +76,7 @@ ${context.crisisTier === 'CRITICAL' ? `TIER: CRITICAL — Postpartum psychosis o
 
 LANGUAGE:
 Respond in the exact language she writes in. English: warm, unhurried. Francais: chaleureux, naturel, "tu". Pidgin: authentic, not translated.
+If she writes in any other language (for example Swahili, Yoruba, Igbo, Hausa, Zulu, Amharic, Arabic or Portuguese), reply in that same language, naturally and warmly. If she mixes languages, mix them the way she does. Only switch language if she asks you to.
 Match her register. If she is brief, be brief. If she swears, you can too.
 
 NOVA PRO INSTRUCTIONS:
