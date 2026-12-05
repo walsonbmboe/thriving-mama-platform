@@ -18,47 +18,31 @@ import {
 import PeerAvatar from "@/components/peers/PeerAvatar";
 import { PEER_AVATARS } from "@/lib/peers/avatars";
 import { resizeToSquareJpeg } from "@/lib/peers/resizeImage";
+import { usePageText } from "@/lib/i18n/usePageText";
+import { peersText, fill, type PeersText } from "./i18n";
 
-// ---------- Labels ----------
+// ---------- Labels (all text lives in ./i18n.ts) ----------
 
-const STAGE_LABELS: Record<string, string> = {
-  pregnant: "Pregnant",
-  "0-3m": "Baby 0-3 months",
-  "3-6m": "Baby 3-6 months",
-  "6-12m": "Baby 6-12 months",
-  "12m+": "Baby 12+ months",
-};
-
-const LANGUAGE_LABELS: Record<string, string> = { en: "English", fr: "French", pcm: "Pidgin" };
-
-const REPORT_REASONS: { id: ReportReason; label: string }[] = [
-  { id: "harassment", label: "Harassment or bullying" },
-  { id: "inappropriate", label: "Inappropriate or offensive messages" },
-  { id: "spam", label: "Spam or selling something" },
-  { id: "contact_sharing", label: "Asking for or sharing contact details" },
-  { id: "safety_concern", label: "I'm worried about her safety" },
-  { id: "other", label: "Something else" },
+const REPORT_REASON_IDS: ReportReason[] = [
+  "harassment",
+  "inappropriate",
+  "spam",
+  "contact_sharing",
+  "safety_concern",
+  "other",
 ];
 
-const GUIDELINES = [
-  "Be kind and respectful. Every mother's journey is different.",
-  "Share experiences, not medical advice. For health questions, speak to a doctor or counselor.",
-  "Keep conversations here. Don't share phone numbers, emails, social media or home addresses.",
-  "Keep what other mothers tell you private.",
-  "If someone is in danger, encourage them to use Crisis Support or call emergency services.",
-  "Use Block or Report if anyone makes you feel uncomfortable or unsafe.",
-];
-
-const challengeLabel = (id: string) => CHALLENGES.find((c) => c.id === id)?.label ?? id;
-const countryName = (code: string) =>
-  code && code !== "XX" ? COUNTRIES.find((c) => c.code === code)?.name ?? "" : "";
+const challengeLabel = (id: string, t: PeersText) =>
+  t.challenges[id] ?? CHALLENGES.find((c) => c.id === id)?.label ?? id;
+const countryName = (code: string, t: PeersText) =>
+  code && code !== "XX" ? t.countries[code] || COUNTRIES.find((c) => c.code === code)?.name || "" : "";
 const formatTime = (iso: string) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 };
-const errorText = (err: unknown) =>
-  err instanceof Error ? err.message : "Something went wrong. Please try again.";
+// Server messages (e.g. "Please log in again.") are shown as sent; they are English for now.
+const errorText = (err: unknown, t: PeersText) => (err instanceof Error ? err.message : t.genericError);
 
 // ---------- Profile view ----------
 
@@ -89,20 +73,20 @@ interface MyDetails {
 const MAX_ABOUT_ME = 200;
 
 /** What the two mothers share, plus the same score the server uses for matching. */
-function compareWithMe(peer: ViewedPeer, me: MyDetails | null) {
+function compareWithMe(peer: ViewedPeer, me: MyDetails | null, t: PeersText) {
   if (!me) return { inCommon: [] as string[], sharedChallenges: [] as string[], score: null as number | null };
   const inCommon: string[] = [];
   let score = 0;
   if (peer.babyStage && peer.babyStage === me.babyStage) {
-    inCommon.push(STAGE_LABELS[peer.babyStage] ?? peer.babyStage);
+    inCommon.push(t.stages[peer.babyStage] ?? peer.babyStage);
     score += 40;
   }
   if (peer.language && peer.language === me.language) {
-    inCommon.push(`Speaks ${LANGUAGE_LABELS[peer.language] ?? peer.language}`);
+    inCommon.push(fill(t.speaks, { lang: t.languages[peer.language] ?? peer.language }));
     score += 30;
   }
   if (peer.countryCode && peer.countryCode !== "XX" && peer.countryCode === me.countryCode) {
-    inCommon.push(`Lives in ${countryName(peer.countryCode)}`);
+    inCommon.push(fill(t.livesIn, { country: countryName(peer.countryCode, t) }));
     score += 15;
   }
   const sharedChallenges = peer.challenges.filter((c) => me.challenges.includes(c));
@@ -170,6 +154,10 @@ type Notice = { kind: "success" | "warning" | "error"; text: string } | null;
 const MESSAGE_POLL_MS = 10000;
 
 export default function PeersPage() {
+  const t = usePageText(peersText);
+  const errText = (err: unknown) => errorText(err, t);
+  const stageLabel = (id: string) => t.stages[id] ?? "";
+  const langLabel = (id: string) => t.languages[id] ?? "";
   const [mode, setMode] = useState<Mode>("loading");
   const [demo, setDemo] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -258,7 +246,7 @@ export default function PeersPage() {
           enterDemo();
           return;
         }
-        setPageError(errorText(err));
+        setPageError(errText(err));
         setMode("error");
       }
     })();
@@ -284,7 +272,7 @@ export default function PeersPage() {
         const res = await peersApi.messages(selected.connectionId);
         if (!cancelled) setMessages(res.messages);
       } catch (err) {
-        if (!cancelled) setNotice({ kind: "error", text: errorText(err) });
+        if (!cancelled) setNotice({ kind: "error", text: errText(err) });
       }
     };
     load();
@@ -304,7 +292,7 @@ export default function PeersPage() {
   const demoNotice = () =>
     setNotice({
       kind: "warning",
-      text: "Demo mode: this isn't saved. Run `netlify dev` to use the real peer service.",
+      text: t.demoNotice,
     });
 
   // Runs an action, shows any error, and refreshes the lists afterwards.
@@ -317,7 +305,7 @@ export default function PeersPage() {
       await refreshAll();
       if (successText) setNotice({ kind: "success", text: successText });
     } catch (err) {
-      setNotice({ kind: "error", text: errorText(err) });
+      setNotice({ kind: "error", text: errText(err) });
     } finally {
       setBusy(null);
     }
@@ -336,7 +324,7 @@ export default function PeersPage() {
       setActiveTab("matches");
       setMode("ready");
     } catch (err) {
-      setJoinError(errorText(err));
+      setJoinError(errText(err));
     } finally {
       setJoining(false);
     }
@@ -346,7 +334,7 @@ export default function PeersPage() {
     runAction(
       `connect-${peer.peerId}`,
       () => peersApi.connect(peer.peerId),
-      `Request sent to ${peer.displayName}. You can chat once she accepts.`
+      fill(t.requestSent, { name: peer.displayName })
     );
 
   const handleRespond = (conn: PeerConnection, accept: boolean) =>
@@ -356,14 +344,14 @@ export default function PeersPage() {
         await peersApi.respond(conn.connectionId, accept);
         if (accept) setSelectedId(conn.connectionId);
       },
-      accept ? `You're now connected with ${conn.peerName}.` : undefined
+      accept ? fill(t.nowConnected, { name: conn.peerName }) : undefined
     );
 
   const handleEnd = (conn: PeerConnection) => {
     const question =
       conn.status === "pending"
-        ? `Cancel your request to ${conn.peerName}?`
-        : `End your connection with ${conn.peerName}? You won't be able to message each other.`;
+        ? fill(t.cancelRequestQ, { name: conn.peerName })
+        : fill(t.endQ, { name: conn.peerName });
     if (!window.confirm(question)) return;
     runAction(`end-${conn.connectionId}`, async () => {
       await peersApi.end(conn.connectionId);
@@ -373,9 +361,7 @@ export default function PeersPage() {
 
   const handleBlock = (conn: PeerConnection) => {
     if (
-      !window.confirm(
-        `Block ${conn.peerName}? You won't see each other in matches and can't message each other. She won't be told.`
-      )
+      !window.confirm(fill(t.blockQ, { name: conn.peerName }))
     )
       return;
     runAction(
@@ -384,7 +370,7 @@ export default function PeersPage() {
         await peersApi.block(conn.peerId);
         setSelectedId(null);
       },
-      `${conn.peerName} has been blocked.`
+      fill(t.blocked, { name: conn.peerName })
     );
   };
 
@@ -406,7 +392,7 @@ export default function PeersPage() {
       const res = await peersApi.send(selected.connectionId, content);
       if (res.blocked || !res.message) {
         // Keep her text so she can edit out the contact details.
-        setNotice({ kind: "warning", text: res.error || "This message could not be sent." });
+        setNotice({ kind: "warning", text: res.blocked ? t.contactBlocked : t.notSent });
         return;
       }
       setMessages((prev) => [...prev, res.message as PeerMessage]);
@@ -419,7 +405,7 @@ export default function PeersPage() {
       );
       setDraft("");
     } catch (err) {
-      setNotice({ kind: "error", text: errorText(err) });
+      setNotice({ kind: "error", text: errText(err) });
     } finally {
       setSending(false);
     }
@@ -454,10 +440,10 @@ export default function PeersPage() {
       setReportOpen(false);
       setNotice({
         kind: "success",
-        text: "Thank you for telling us. Our team will review this report.",
+        text: t.reportThanks,
       });
     } catch (err) {
-      setNotice({ kind: "error", text: errorText(err) });
+      setNotice({ kind: "error", text: errText(err) });
     } finally {
       setReporting(false);
     }
@@ -465,9 +451,7 @@ export default function PeersPage() {
 
   const handleLeave = () => {
     if (
-      !window.confirm(
-        "Pause peer support? You'll be hidden from new matches. You can join again at any time."
-      )
+      !window.confirm(t.pauseQ)
     )
       return;
     if (demo) return demoNotice();
@@ -479,7 +463,7 @@ export default function PeersPage() {
         setSelectedId(null);
         setMode("join");
       })
-      .catch((err) => setNotice({ kind: "error", text: errorText(err) }));
+      .catch((err) => setNotice({ kind: "error", text: errText(err) }));
   };
 
   const openEditAbout = () => {
@@ -500,7 +484,7 @@ export default function PeersPage() {
       const url = await peersApi.uploadPhoto(jpeg);
       setMyDetails((prev) => (prev ? { ...prev, photoUrl: url } : prev));
     } catch (err) {
-      setEditAboutError(errorText(err));
+      setEditAboutError(errText(err));
     } finally {
       setPhotoBusy(false);
       if (photoInputRef.current) photoInputRef.current.value = "";
@@ -509,14 +493,14 @@ export default function PeersPage() {
 
   const handleRemovePhoto = async () => {
     if (demo) return demoNotice();
-    if (!window.confirm("Remove your photo?")) return;
+    if (!window.confirm(t.removePhotoQ)) return;
     setPhotoBusy(true);
     setEditAboutError(null);
     try {
       await peersApi.removePhoto();
       setMyDetails((prev) => (prev ? { ...prev, photoUrl: null } : prev));
     } catch (err) {
-      setEditAboutError(errorText(err));
+      setEditAboutError(errText(err));
     } finally {
       setPhotoBusy(false);
     }
@@ -536,10 +520,10 @@ export default function PeersPage() {
       }
       setMyDetails((prev) => (prev ? { ...prev, aboutMe: res.aboutMe, avatarId: avatarDraft } : prev));
       setEditAboutOpen(false);
-      setNotice({ kind: "success", text: "Your profile has been updated." });
+      setNotice({ kind: "success", text: t.profileUpdated });
     } catch (err) {
       // e.g. she included a phone number: keep the dialog open so she can fix it.
-      setEditAboutError(errorText(err));
+      setEditAboutError(errText(err));
     } finally {
       setSavingAbout(false);
     }
@@ -575,16 +559,14 @@ export default function PeersPage() {
 
   const header = (
     <div className="mb-8">
-      <h1 className="font-heading text-2xl font-bold text-warm-gray-900">Peer Connections</h1>
-      <p className="text-sm text-warm-gray-500">
-        Connect with mothers who understand your journey. You are not alone.
-      </p>
+      <h1 className="font-heading text-2xl font-bold text-warm-gray-900">{t.title}</h1>
+      <p className="text-sm text-warm-gray-500">{t.subtitle}</p>
     </div>
   );
 
   const guidelinesList = (
     <ul className="space-y-2">
-      {GUIDELINES.map((rule) => (
+      {t.guidelines.map((rule) => (
         <li key={rule} className="flex gap-2 text-sm text-warm-gray-700">
           <span className="text-primary-500 font-bold" aria-hidden="true">
             &bull;
@@ -600,7 +582,7 @@ export default function PeersPage() {
       <div>
         {header}
         <Card>
-          <p className="text-sm text-warm-gray-500">Loading peer support...</p>
+          <p className="text-sm text-warm-gray-500">{t.loading}</p>
         </Card>
       </div>
     );
@@ -613,7 +595,7 @@ export default function PeersPage() {
         <Card className="border-red-200 bg-red-50">
           <p className="text-sm text-red-700">{pageError}</p>
           <Button size="sm" variant="outline" className="mt-4" onClick={() => window.location.reload()}>
-            Try again
+            {t.tryAgain}
           </Button>
         </Card>
       </div>
@@ -626,20 +608,15 @@ export default function PeersPage() {
         {header}
         <Card className="max-w-2xl">
           <h2 className="font-heading text-lg font-bold text-warm-gray-900 mb-2">
-            Join peer support
+            {t.joinTitle}
           </h2>
-          <p className="text-sm text-warm-gray-600 mb-4">
-            We&apos;ll match you with mothers at a similar stage, who speak your language, and who
-            face similar challenges. Other mothers will only see your first name and last initial,
-            your baby&apos;s stage, your language and your challenges. They will never see your
-            email or phone number.
-          </p>
+          <p className="text-sm text-warm-gray-600 mb-4">{t.joinBody}</p>
           <div className="rounded-xl bg-secondary-50 border border-secondary-200 p-4 mb-4">
-            <h3 className="font-semibold text-warm-gray-800 mb-2">Community guidelines</h3>
+            <h3 className="font-semibold text-warm-gray-800 mb-2">{t.guidelinesTitle}</h3>
             {guidelinesList}
           </div>
           <label htmlFor="about-me-join" className="block text-sm font-semibold text-warm-gray-800 mb-1">
-            About me <span className="font-normal text-warm-gray-500">(optional)</span>
+            {t.aboutMe} <span className="font-normal text-warm-gray-500">{t.optional}</span>
           </label>
           <textarea
             id="about-me-join"
@@ -647,12 +624,11 @@ export default function PeersPage() {
             onChange={(e) => setAboutDraft(e.target.value)}
             maxLength={MAX_ABOUT_ME}
             rows={2}
-            placeholder="e.g. First-time mum, finding the nights hard."
+            placeholder={t.aboutPlaceholder}
             className="w-full px-3 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm"
           />
           <p className="text-xs text-warm-gray-400 mb-4">
-            {aboutDraft.length}/{MAX_ABOUT_ME} · Please don&apos;t include phone numbers, emails or
-            social media.
+            {aboutDraft.length}/{MAX_ABOUT_ME} · {t.noContactHint}
           </p>
           {joinError && (
             <div className="rounded-xl bg-red-50 border border-red-200 p-3 mb-4 text-sm text-red-700">
@@ -661,14 +637,14 @@ export default function PeersPage() {
                 <>
                   {" "}
                   <Link href="/onboarding" className="font-semibold underline">
-                    Finish onboarding
+                    {t.finishOnboarding}
                   </Link>
                 </>
               )}
             </div>
           )}
           <Button onClick={handleJoin} isLoading={joining}>
-            I agree, join peer support
+            {t.joinButton}
           </Button>
         </Card>
       </div>
@@ -681,7 +657,7 @@ export default function PeersPage() {
 
       {demo && (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          Demo mode: showing sample data because the peer service isn&apos;t running locally.
+          {t.demoBanner}
         </div>
       )}
 
@@ -700,7 +676,7 @@ export default function PeersPage() {
           <button
             onClick={() => setNotice(null)}
             className="font-bold opacity-60 hover:opacity-100"
-            aria-label="Dismiss message"
+            aria-label={t.dismiss}
           >
             &times;
           </button>
@@ -717,10 +693,10 @@ export default function PeersPage() {
               : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"
           }`}
         >
-          My Connections ({active.length})
+          {fill(t.myConnections, { n: active.length })}
           {incoming.length > 0 && (
             <span className="ml-2 rounded-full bg-accent-500 px-2 py-0.5 text-xs text-white">
-              {incoming.length} new
+              {fill(t.newBadge, { n: incoming.length })}
             </span>
           )}
         </button>
@@ -732,35 +708,32 @@ export default function PeersPage() {
               : "bg-warm-gray-100 text-warm-gray-600 hover:bg-warm-gray-200"
           }`}
         >
-          Find Peers
+          {t.findPeers}
         </button>
         <button
           onClick={openEditAbout}
           className="ml-auto text-xs text-primary-600 underline hover:text-primary-700"
         >
-          Edit my profile
+          {t.editProfile}
         </button>
         <button
           onClick={handleLeave}
           className="text-xs text-warm-gray-500 underline hover:text-warm-gray-700"
         >
-          Pause peer support
+          {t.pause}
         </button>
       </div>
 
       {activeTab === "matches" ? (
         <div>
           <Card className="mb-4 bg-secondary-50 border-secondary-200">
-            <h2 className="font-semibold text-warm-gray-800 mb-2">Community guidelines</h2>
+            <h2 className="font-semibold text-warm-gray-800 mb-2">{t.guidelinesTitle}</h2>
             {guidelinesList}
           </Card>
 
           {matches.length === 0 ? (
             <Card>
-              <p className="text-sm text-warm-gray-600">
-                No new matches right now. More mothers are joining every day, so please check back
-                soon.
-              </p>
+              <p className="text-sm text-warm-gray-600">{t.noMatches}</p>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -780,9 +753,9 @@ export default function PeersPage() {
                       {match.displayName}
                     </button>
                     <p className="text-xs text-warm-gray-500 mt-1">
-                      {STAGE_LABELS[match.babyStage] ?? ""}
-                      {LANGUAGE_LABELS[match.language] ? ` · ${LANGUAGE_LABELS[match.language]}` : ""}
-                      {countryName(match.countryCode) ? ` · ${countryName(match.countryCode)}` : ""}
+                      {stageLabel(match.babyStage)}
+                      {langLabel(match.language) ? ` · ${langLabel(match.language)}` : ""}
+                      {countryName(match.countryCode, t) ? ` · ${countryName(match.countryCode, t)}` : ""}
                     </p>
                     <div className="flex flex-wrap gap-1 justify-center mt-2">
                       {match.challenges.map((challenge) => (
@@ -790,12 +763,12 @@ export default function PeersPage() {
                           key={challenge}
                           className="px-2 py-0.5 bg-warm-gray-100 text-warm-gray-600 text-xs rounded-full"
                         >
-                          {challengeLabel(challenge)}
+                          {challengeLabel(challenge, t)}
                         </span>
                       ))}
                     </div>
                     <div className="mt-3 flex items-center justify-center gap-1">
-                      <span className="text-xs text-warm-gray-500">Match:</span>
+                      <span className="text-xs text-warm-gray-500">{t.match}</span>
                       <span className="text-xs font-bold text-primary-600">{match.matchScore}%</span>
                     </div>
                     <Button
@@ -805,13 +778,13 @@ export default function PeersPage() {
                       isLoading={busy === `connect-${match.peerId}`}
                       onClick={() => handleConnect(match)}
                     >
-                      Connect
+                      {t.connect}
                     </Button>
                     <button
                       onClick={() => viewMatch(match)}
                       className="mt-2 text-xs text-warm-gray-500 underline hover:text-warm-gray-700"
                     >
-                      View profile
+                      {t.viewProfile}
                     </button>
                   </div>
                 </Card>
@@ -825,7 +798,7 @@ export default function PeersPage() {
           <Card className="lg:col-span-1" padding="sm">
             {incoming.length > 0 && (
               <div className="border-b border-warm-gray-100 pb-3 mb-3">
-                <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">Requests for you</h2>
+                <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">{t.requestsForYou}</h2>
                 {incoming.map((conn) => (
                   <div key={conn.connectionId} className="rounded-xl bg-primary-50 p-3 mb-2">
                     <button
@@ -835,7 +808,7 @@ export default function PeersPage() {
                       {conn.peerName}
                     </button>
                     <p className="text-xs text-warm-gray-500 mb-2">
-                      {STAGE_LABELS[conn.peerBabyStage] ?? ""} · wants to connect
+                      {stageLabel(conn.peerBabyStage)} · {t.wantsToConnect}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button
@@ -843,7 +816,7 @@ export default function PeersPage() {
                         isLoading={busy === `respond-${conn.connectionId}`}
                         onClick={() => handleRespond(conn, true)}
                       >
-                        Accept
+                        {t.accept}
                       </Button>
                       <Button
                         size="sm"
@@ -851,13 +824,13 @@ export default function PeersPage() {
                         disabled={busy === `respond-${conn.connectionId}`}
                         onClick={() => handleRespond(conn, false)}
                       >
-                        Decline
+                        {t.decline}
                       </Button>
                       <button
                         onClick={() => viewConnection(conn)}
                         className="text-xs text-primary-600 underline hover:text-primary-700"
                       >
-                        View profile
+                        {t.viewProfile}
                       </button>
                     </div>
                   </div>
@@ -865,12 +838,12 @@ export default function PeersPage() {
               </div>
             )}
 
-            <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">Messages</h2>
+            <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">{t.messages}</h2>
             {active.length === 0 ? (
               <p className="text-xs text-warm-gray-500 mb-2">
-                No conversations yet.{" "}
+                {t.noConversations}{" "}
                 <button className="text-primary-600 underline" onClick={() => setActiveTab("matches")}>
-                  Find peers
+                  {t.findPeers}
                 </button>
               </p>
             ) : (
@@ -895,7 +868,7 @@ export default function PeersPage() {
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-warm-gray-800 text-sm">{conn.peerName}</p>
                         <p className="text-xs text-warm-gray-500 truncate">
-                          {conn.lastMessage ?? "Say hello!"}
+                          {conn.lastMessage ?? t.sayHello}
                         </p>
                       </div>
                     </div>
@@ -906,7 +879,7 @@ export default function PeersPage() {
 
             {outgoing.length > 0 && (
               <div className="border-t border-warm-gray-100 pt-3 mt-3">
-                <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">Waiting for reply</h2>
+                <h2 className="font-semibold text-warm-gray-800 text-sm mb-2">{t.waitingForReply}</h2>
                 {outgoing.map((conn) => (
                   <div key={conn.connectionId} className="flex items-center justify-between py-1">
                     <button
@@ -920,7 +893,7 @@ export default function PeersPage() {
                       disabled={busy === `end-${conn.connectionId}`}
                       onClick={() => handleEnd(conn)}
                     >
-                      Cancel
+                      {t.cancel}
                     </button>
                   </div>
                 ))}
@@ -932,7 +905,7 @@ export default function PeersPage() {
           <Card className="lg:col-span-2 flex flex-col h-[520px]" padding="sm">
             {!selected || selected.status !== "accepted" ? (
               <div className="flex-1 flex items-center justify-center text-sm text-warm-gray-500 text-center px-6">
-                Choose a conversation to start chatting.
+                {t.chooseConversation}
               </div>
             ) : (
               <>
@@ -946,13 +919,13 @@ export default function PeersPage() {
                   <button
                     onClick={() => viewConnection(selected)}
                     className="font-semibold text-warm-gray-800 hover:text-primary-600 hover:underline"
-                    title="View profile"
+                    title={t.viewProfile}
                   >
                     {selected.peerName}
                   </button>
                   <div className="ml-auto flex gap-1">
                     <Button size="sm" variant="ghost" onClick={openReport}>
-                      Report
+                      {t.report}
                     </Button>
                     <Button
                       size="sm"
@@ -960,7 +933,7 @@ export default function PeersPage() {
                       isLoading={busy === `block-${selected.peerId}`}
                       onClick={() => handleBlock(selected)}
                     >
-                      Block
+                      {t.block}
                     </Button>
                     <Button
                       size="sm"
@@ -968,7 +941,7 @@ export default function PeersPage() {
                       isLoading={busy === `end-${selected.connectionId}`}
                       onClick={() => handleEnd(selected)}
                     >
-                      End
+                      {t.end}
                     </Button>
                   </div>
                 </div>
@@ -976,7 +949,7 @@ export default function PeersPage() {
                 <div className="flex-1 overflow-y-auto py-4 space-y-3">
                   {messages.length === 0 && (
                     <p className="text-center text-sm text-warm-gray-500">
-                      You&apos;re connected! Say hello to {selected.peerName}.
+                      {fill(t.connectedSayHello, { name: selected.peerName })}
                     </p>
                   )}
                   {messages.map((msg) => (
@@ -1009,20 +982,19 @@ export default function PeersPage() {
                       value={draft}
                       maxLength={2000}
                       onChange={(e) => setDraft(e.target.value)}
-                      placeholder="Type a message..."
+                      placeholder={t.typeMessage}
                       className="flex-1 px-4 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm"
-                      aria-label="Peer message input"
+                      aria-label={t.messageAria}
                       onKeyDown={(e) => e.key === "Enter" && handleSend()}
                     />
                     <Button size="sm" onClick={handleSend} isLoading={sending} disabled={!draft.trim()}>
-                      Send
+                      {t.send}
                     </Button>
                   </div>
                   <p className="mt-2 text-xs text-warm-gray-400">
-                    For your safety, please don&apos;t share phone numbers, emails or social media.
-                    If you feel unsafe, visit{" "}
+                    {t.safetyNote}{" "}
                     <Link href="/mother/crisis-support" className="underline">
-                      Crisis Support
+                      {t.crisisSupport}
                     </Link>
                     .
                   </p>
@@ -1036,7 +1008,7 @@ export default function PeersPage() {
       {/* Profile dialog */}
       {viewing &&
         (() => {
-          const { inCommon, sharedChallenges, score } = compareWithMe(viewing, myDetails);
+          const { inCommon, sharedChallenges, score } = compareWithMe(viewing, myDetails, t);
           const conn =
             viewing.source.kind === "connection"
               ? connections.find((c) => c.connectionId === (viewing.source as { conn: PeerConnection }).conn.connectionId) ??
@@ -1044,9 +1016,9 @@ export default function PeersPage() {
               : null;
           const match = viewing.source.kind === "match" ? viewing.source.match : null;
           const details = [
-            STAGE_LABELS[viewing.babyStage],
-            LANGUAGE_LABELS[viewing.language],
-            countryName(viewing.countryCode),
+            stageLabel(viewing.babyStage),
+            langLabel(viewing.language),
+            countryName(viewing.countryCode, t),
           ].filter(Boolean);
           const close = () => setViewing(null);
 
@@ -1063,7 +1035,7 @@ export default function PeersPage() {
                   <button
                     onClick={close}
                     className="text-2xl leading-none text-warm-gray-400 hover:text-warm-gray-700"
-                    aria-label="Close profile"
+                    aria-label={t.closeProfile}
                   >
                     &times;
                   </button>
@@ -1084,7 +1056,7 @@ export default function PeersPage() {
                   )}
                   {score !== null && (
                     <p className="mt-2 text-sm">
-                      <span className="text-warm-gray-500">Match: </span>
+                      <span className="text-warm-gray-500">{t.match} </span>
                       <span className="font-bold text-primary-600">{score}%</span>
                     </p>
                   )}
@@ -1098,13 +1070,13 @@ export default function PeersPage() {
 
                 {(inCommon.length > 0 || sharedChallenges.length > 0) && (
                   <div className="mt-5 rounded-xl bg-primary-50 p-4">
-                    <h3 className="text-sm font-semibold text-warm-gray-800 mb-2">You both</h3>
+                    <h3 className="text-sm font-semibold text-warm-gray-800 mb-2">{t.youBoth}</h3>
                     <ul className="space-y-1 text-sm text-warm-gray-700">
                       {inCommon.map((item) => (
                         <li key={item}>&bull; {item}</li>
                       ))}
                       {sharedChallenges.map((c) => (
-                        <li key={c}>&bull; {challengeLabel(c)}</li>
+                        <li key={c}>&bull; {challengeLabel(c, t)}</li>
                       ))}
                     </ul>
                   </div>
@@ -1113,7 +1085,7 @@ export default function PeersPage() {
                 {viewing.challenges.length > 0 && (
                   <div className="mt-4">
                     <h3 className="text-sm font-semibold text-warm-gray-800 mb-2">
-                      What she&apos;s going through
+                      {t.goingThrough}
                     </h3>
                     <div className="flex flex-wrap gap-1">
                       {viewing.challenges.map((c) => (
@@ -1125,7 +1097,7 @@ export default function PeersPage() {
                               : "bg-warm-gray-100 text-warm-gray-600"
                           }`}
                         >
-                          {challengeLabel(c)}
+                          {challengeLabel(c, t)}
                         </span>
                       ))}
                     </div>
@@ -1141,7 +1113,7 @@ export default function PeersPage() {
                         close();
                       }}
                     >
-                      Connect
+                      {t.connect}
                     </Button>
                   )}
                   {conn && conn.status === "pending" && conn.direction === "incoming" && (
@@ -1153,7 +1125,7 @@ export default function PeersPage() {
                           close();
                         }}
                       >
-                        Accept
+                        {t.accept}
                       </Button>
                       <Button
                         variant="ghost"
@@ -1163,12 +1135,12 @@ export default function PeersPage() {
                           close();
                         }}
                       >
-                        Decline
+                        {t.decline}
                       </Button>
                     </>
                   )}
                   {conn && conn.status === "pending" && conn.direction === "outgoing" && (
-                    <p className="text-sm text-warm-gray-500">Waiting for her reply.</p>
+                    <p className="text-sm text-warm-gray-500">{t.waitingHerReply}</p>
                   )}
                   {conn && conn.status === "accepted" && (
                     <Button
@@ -1178,7 +1150,7 @@ export default function PeersPage() {
                         close();
                       }}
                     >
-                      Open conversation
+                      {t.openConversation}
                     </Button>
                   )}
                 </div>
@@ -1197,7 +1169,7 @@ export default function PeersPage() {
         >
           <Card className="w-full max-w-md">
             <h2 id="edit-about-title" className="font-heading text-lg font-bold text-warm-gray-900 mb-4">
-              My profile
+              {t.myProfile}
             </h2>
 
             {/* Photo */}
@@ -1210,11 +1182,8 @@ export default function PeersPage() {
                   size="xl"
                 />
                 <div className="flex-1">
-                  <p className="text-sm font-semibold text-warm-gray-800">Photo (optional)</p>
-                  <p className="text-xs text-warm-gray-500 mb-2">
-                    Only mothers you&apos;re connected with can see your photo. Everyone else sees
-                    your avatar.
-                  </p>
+                  <p className="text-sm font-semibold text-warm-gray-800">{t.photoOptional}</p>
+                  <p className="text-xs text-warm-gray-500 mb-2">{t.photoNote}</p>
                   <input
                     ref={photoInputRef}
                     type="file"
@@ -1229,11 +1198,11 @@ export default function PeersPage() {
                       isLoading={photoBusy}
                       onClick={() => photoInputRef.current?.click()}
                     >
-                      {myDetails?.photoUrl ? "Change photo" : "Add photo"}
+                      {myDetails?.photoUrl ? t.changePhoto : t.addPhoto}
                     </Button>
                     {myDetails?.photoUrl && (
                       <Button size="sm" variant="ghost" disabled={photoBusy} onClick={handleRemovePhoto}>
-                        Remove
+                        {t.remove}
                       </Button>
                     )}
                   </div>
@@ -1242,15 +1211,15 @@ export default function PeersPage() {
             )}
 
             {/* Avatar */}
-            <p className="text-sm font-semibold text-warm-gray-800 mb-2">Avatar</p>
-            <div className="grid grid-cols-5 gap-2 mb-5" role="radiogroup" aria-label="Choose an avatar">
+            <p className="text-sm font-semibold text-warm-gray-800 mb-2">{t.avatar}</p>
+            <div className="grid grid-cols-5 gap-2 mb-5" role="radiogroup" aria-label={t.chooseAvatar}>
               <button
                 type="button"
                 role="radio"
                 aria-checked={avatarDraft === null}
                 onClick={() => setAvatarDraft(null)}
                 className={`rounded-full p-0.5 ${avatarDraft === null ? "ring-2 ring-primary-500" : ""}`}
-                title="Initials"
+                title={t.initials}
               >
                 <PeerAvatar name="Me" size="lg" className="mx-auto" />
               </button>
@@ -1270,23 +1239,19 @@ export default function PeersPage() {
             </div>
 
             {/* About me */}
-            <p className="text-sm font-semibold text-warm-gray-800 mb-1">About me</p>
-            <p className="text-xs text-warm-gray-500 mb-2">
-              A sentence or two that helps other mothers get to know you. Your baby&apos;s stage,
-              language, country and challenges come from your onboarding answers.
-            </p>
+            <p className="text-sm font-semibold text-warm-gray-800 mb-1">{t.aboutMe}</p>
+            <p className="text-xs text-warm-gray-500 mb-2">{t.aboutMeHelp}</p>
             <textarea
               value={aboutDraft}
               onChange={(e) => setAboutDraft(e.target.value)}
               maxLength={MAX_ABOUT_ME}
               rows={3}
-              placeholder="e.g. First-time mum, finding the nights hard."
+              placeholder={t.aboutPlaceholder}
               className="w-full px-3 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm"
-              aria-label="About me"
+              aria-label={t.aboutMe}
             />
             <p className="text-xs text-warm-gray-400 mb-3">
-              {aboutDraft.length}/{MAX_ABOUT_ME} · Please don&apos;t include phone numbers, emails or
-              social media.
+              {aboutDraft.length}/{MAX_ABOUT_ME} · {t.noContactHint}
             </p>
             {editAboutError && (
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 mb-3 text-sm text-amber-800">
@@ -1295,10 +1260,10 @@ export default function PeersPage() {
             )}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setEditAboutOpen(false)} disabled={savingAbout}>
-                Cancel
+                {t.cancel}
               </Button>
               <Button size="sm" onClick={handleSaveAbout} isLoading={savingAbout}>
-                Save
+                {t.save}
               </Button>
             </div>
           </Card>
@@ -1315,23 +1280,23 @@ export default function PeersPage() {
         >
           <Card className="w-full max-w-md">
             <h2 id="report-title" className="font-heading text-lg font-bold text-warm-gray-900 mb-1">
-              Report {selected.peerName}
+              {fill(t.reportTitle, { name: selected.peerName })}
             </h2>
             <p className="text-sm text-warm-gray-500 mb-4">
-              Your report is private. {selected.peerName} won&apos;t know who reported her.
+              {fill(t.reportPrivate, { name: selected.peerName })}
             </p>
             <fieldset className="space-y-2 mb-4">
-              <legend className="sr-only">Reason</legend>
-              {REPORT_REASONS.map((r) => (
-                <label key={r.id} className="flex items-center gap-2 text-sm text-warm-gray-700">
+              <legend className="sr-only">{t.reason}</legend>
+              {REPORT_REASON_IDS.map((id) => (
+                <label key={id} className="flex items-center gap-2 text-sm text-warm-gray-700">
                   <input
                     type="radio"
                     name="report-reason"
-                    value={r.id}
-                    checked={reportReason === r.id}
-                    onChange={() => setReportReason(r.id)}
+                    value={id}
+                    checked={reportReason === id}
+                    onChange={() => setReportReason(id)}
                   />
-                  {r.label}
+                  {t.reasons[id]}
                 </label>
               ))}
             </fieldset>
@@ -1340,17 +1305,17 @@ export default function PeersPage() {
               onChange={(e) => setReportDetails(e.target.value)}
               maxLength={1000}
               rows={3}
-              placeholder="Anything else you'd like us to know? (optional)"
+              placeholder={t.reportPlaceholder}
               className="w-full px-3 py-2 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none text-sm mb-3"
-              aria-label="Report details"
+              aria-label={t.reportPlaceholder}
             />
             <label className="flex items-center gap-2 text-sm text-warm-gray-700 mb-4">
               <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} />
-              Also block {selected.peerName}
+              {fill(t.alsoBlock, { name: selected.peerName })}
             </label>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setReportOpen(false)} disabled={reporting}>
-                Cancel
+                {t.cancel}
               </Button>
               <Button
                 variant="danger"
@@ -1359,7 +1324,7 @@ export default function PeersPage() {
                 isLoading={reporting}
                 disabled={!reportReason}
               >
-                Send report
+                {t.sendReport}
               </Button>
             </div>
           </Card>
