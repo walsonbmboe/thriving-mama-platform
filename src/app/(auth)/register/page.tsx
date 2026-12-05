@@ -41,7 +41,7 @@ export default function RegisterPage() {
  setError("");
 
  if (formData.password !== formData.confirmPassword) {
- setError("Passwords do not match");
+ setError(t.auth.passwordsNoMatch);
  return;
  }
 
@@ -57,7 +57,7 @@ export default function RegisterPage() {
  });
  setShowVerification(true);
  } catch (err: unknown) {
- const message = err instanceof Error ? err.message : "Registration failed. Please try again.";
+ const message = err instanceof Error ? err.message : t.auth.registrationFailed;
  setError(message);
  } finally {
  setIsLoading(false);
@@ -73,7 +73,7 @@ export default function RegisterPage() {
  await confirmSignUp(username, verificationCode);
  window.location.href = "/login";
  } catch (err: unknown) {
- const message = err instanceof Error ? err.message : "Verification failed. Please try again.";
+ const message = err instanceof Error ? err.message : t.auth.verificationFailed;
  setError(message);
  } finally {
  setIsLoading(false);
@@ -91,19 +91,19 @@ export default function RegisterPage() {
  <div className="w-16 h-16 mx-auto mb-4 bg-sunshine-100 rounded-full flex items-center justify-center">
  <span className="text-3xl" aria-hidden="true">{formData.usePhone ? "📱" : "✉️"}</span>
  </div>
- <h1 className="font-heading text-3xl font-bold text-warm-gray-900">Check your {formData.usePhone ? "phone" : "email"}</h1>
+ <h1 className="font-heading text-3xl font-bold text-warm-gray-900">{formData.usePhone ? t.auth.checkPhone : t.auth.checkEmail}</h1>
  <p className="mt-2 text-warm-gray-600">
- We sent a verification code to <span className="font-semibold">{formData.usePhone ? formData.phone : formData.email}</span>
+ {t.auth.codeSentTo} <span className="font-semibold">{formData.usePhone ? formData.phone : formData.email}</span>
  </p>
  </div>
  <form onSubmit={handleVerify} className="bg-white p-8 rounded-2xl border border-warm-gray-200 shadow-sm">
  <div className="space-y-5">
  <div>
- <label htmlFor="code" className="block text-sm font-medium text-warm-gray-700 mb-1">Verification Code</label>
+ <label htmlFor="code" className="block text-sm font-medium text-warm-gray-700 mb-1">{t.auth.verificationCode}</label>
  <input id="code" type="text" value={verificationCode} onChange={(e) => setVerificationCode(e.target.value)} required className="w-full px-4 py-3 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all text-warm-gray-800 text-center text-2xl tracking-widest" placeholder="000000" maxLength={6} />
  </div>
  {error && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg">{error}</p>}
- <Button type="submit" isLoading={isLoading} className="w-full" size="lg">Verify Account</Button>
+ <Button type="submit" isLoading={isLoading} className="w-full" size="lg">{t.auth.verifyAccount}</Button>
  </div>
  </form>
  </div>
@@ -131,8 +131,8 @@ export default function RegisterPage() {
 
  {/* Toggle: email or phone */}
  <div className="flex items-center gap-3 p-3 bg-warm-gray-50 rounded-xl">
- <button type="button" onClick={() => setFormData(p => ({...p, usePhone: false}))} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${!formData.usePhone ? "bg-white shadow-sm text-primary-600" : "text-warm-gray-500"}`}>Email</button>
- <button type="button" onClick={() => setFormData(p => ({...p, usePhone: true}))} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${formData.usePhone ? "bg-white shadow-sm text-primary-600" : "text-warm-gray-500"}`}>Phone</button>
+ <button type="button" onClick={() => setFormData(p => ({...p, usePhone: false}))} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${!formData.usePhone ? "bg-white shadow-sm text-primary-600" : "text-warm-gray-500"}`}>{t.auth.emailTab}</button>
+ <button type="button" onClick={() => setFormData(p => ({...p, usePhone: true}))} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${formData.usePhone ? "bg-white shadow-sm text-primary-600" : "text-warm-gray-500"}`}>{t.auth.phoneTab}</button>
  </div>
 
  {!formData.usePhone ? (
@@ -142,9 +142,9 @@ export default function RegisterPage() {
  </div>
  ) : (
  <div>
- <label htmlFor="phone" className="block text-sm font-medium text-warm-gray-700 mb-1">Phone Number</label>
+ <label htmlFor="phone" className="block text-sm font-medium text-warm-gray-700 mb-1">{t.auth.phoneNumber}</label>
  <input id="phone" name="phone" type="tel" value={formData.phone} onChange={handleChange} required placeholder="+237..." className="w-full px-4 py-3 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all text-warm-gray-800" />
- <p className="text-xs text-warm-gray-400 mt-1">Include country code (e.g. +237 for Cameroon)</p>
+ <p className="text-xs text-warm-gray-400 mt-1">{t.auth.phoneHint}</p>
  </div>
  )}
 

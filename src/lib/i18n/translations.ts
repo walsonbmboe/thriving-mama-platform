@@ -17,6 +17,7 @@ export interface Translations {
     users: string;
     analytics: string;
  about: string;
+    logOut: string;
   };
   common: {
     greeting: string;
@@ -111,6 +112,18 @@ export interface Translations {
  haveAccount: string;
  signInLink: string;
  consent: string;
+ checkEmail: string;
+ checkPhone: string;
+ codeSentTo: string;
+ verificationCode: string;
+ verifyAccount: string;
+ emailTab: string;
+ phoneTab: string;
+ phoneNumber: string;
+ phoneHint: string;
+ passwordsNoMatch: string;
+ registrationFailed: string;
+ verificationFailed: string;
  };
  about: {
  title: string;
