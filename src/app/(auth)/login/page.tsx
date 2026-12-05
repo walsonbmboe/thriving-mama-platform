@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 import Button from "@/components/ui/Button";
 import Navbar from "@/components/layout/Navbar";
+import AuthShell from "@/components/auth/AuthShell";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { signIn, getCurrentUser, getDashboardPath } from "@/lib/auth/auth";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -53,7 +54,7 @@ export default function LoginPage() {
  return (
  <>
  <Navbar />
- <main className="flex-1 flex items-center justify-center py-12 px-4">
+ <AuthShell>
  <div className="w-full max-w-md">
  <div className="text-center mb-8">
  <Image src="/logo.jpeg" alt="ThrivingMama" width={64} height={64} className="w-16 h-16 mx-auto mb-4 rounded-full object-cover" />
@@ -98,7 +99,7 @@ export default function LoginPage() {
  <Link href="/register" className="font-semibold text-primary-700 hover:text-primary-800">{t.auth.createHere}</Link>
  </p>
  </div>
- </main>
+ </AuthShell>
  </>
  );
 }

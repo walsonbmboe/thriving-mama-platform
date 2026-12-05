@@ -20,6 +20,7 @@ import { PEER_AVATARS } from "@/lib/peers/avatars";
 import { resizeToSquareJpeg } from "@/lib/peers/resizeImage";
 import { usePageText } from "@/lib/i18n/usePageText";
 import { peersText, fill, type PeersText } from "./i18n";
+import ResponsiveImage from "@/components/ui/ResponsiveImage";
 
 // ---------- Labels (all text lives in ./i18n.ts) ----------
 
@@ -607,6 +608,16 @@ export default function PeersPage() {
       <div>
         {header}
         <Card className="max-w-2xl">
+          <ResponsiveImage
+            base="illustrations/peer-connections"
+            widths={[480, 960]}
+            width={960}
+            height={720}
+            alt={t.illustrationAlt}
+            sizes="(min-width: 640px) 320px, 70vw"
+            priority
+            className="mb-5 w-full max-w-xs overflow-hidden rounded-2xl aspect-[4/3]"
+          />
           <h2 className="font-heading text-lg font-bold text-warm-gray-900 mb-2">
             {t.joinTitle}
           </h2>
@@ -733,7 +744,18 @@ export default function PeersPage() {
 
           {matches.length === 0 ? (
             <Card>
-              <p className="text-sm text-warm-gray-600">{t.noMatches}</p>
+              <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+                <ResponsiveImage
+                  base="illustrations/peer-connections"
+                  widths={[480, 960]}
+                  width={960}
+                  height={720}
+                  alt=""
+                  sizes="200px"
+                  className="w-48 shrink-0 overflow-hidden rounded-2xl aspect-[4/3]"
+                />
+                <p className="text-sm text-warm-gray-600">{t.noMatches}</p>
+              </div>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

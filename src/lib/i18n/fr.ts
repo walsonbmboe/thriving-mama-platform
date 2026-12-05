@@ -52,6 +52,14 @@ export const fr: Translations = {
     ctaFinalDescription:
       "Rejoins des centaines de m\u00e8res \u00e0 travers l'Afrique qui trouvent force, connexion et espoir gr\u00e2ce \u00e0 ThrivingMama.",
     ctaFinalButton: "Commence ton parcours aujourd'hui",
+    heroImageAlt: "Une mère noire tient tendrement son bébé endormi dans une maison ensoleillée.",
+    storyTitle: "Nous te voyons, Mama",
+    communityTitle: "Des mères qui te comprennent vraiment",
+    communityBody:
+      "Rencontre des mères à une étape proche de la tienne, qui parlent ta langue et savent ce que ces journées représentent. Partage les moments difficiles et les petites victoires, dans un espace sûr et privé.",
+    communityCta: "Trouve tes mamans",
+    communityImageAlt: "Un groupe de mères, dont une enceinte et une avec son bébé, en pleine conversation bienveillante.",
+    ctaImageAlt: "Une femme noire enceinte se repose paisiblement près d'une fenêtre ensoleillée.",
   },
   mother: {
     dashboardGreeting: "Bonjour",
@@ -73,6 +81,7 @@ export const fr: Translations = {
  guides: "Guides",
  videos: "Vid\u00E9os",
  noResults: "Aucune ressource trouv\u00E9e correspondant \u00E0 votre recherche.",
+ heroImageAlt: "Un père tient son nouveau-né endormi pendant que la mère du bébé se repose à côté de lui.",
  },
  features: {
  aiChat: "Coach IA",
@@ -126,6 +135,7 @@ export const fr: Translations = {
  passwordsNoMatch: "Les mots de passe ne correspondent pas",
  registrationFailed: "L'inscription a échoué. Veuillez réessayer.",
  verificationFailed: "La vérification a échoué. Veuillez réessayer.",
+ sideImageAlt: "Une mère noire profite d'un moment calme avec une tasse de thé près de la fenêtre.",
  },
  about: {
  title: "À propos de ThrivingMama",

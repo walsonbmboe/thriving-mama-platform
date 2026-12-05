@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { StepProps } from "../types";
 import { useOnboardingText } from "../i18n";
+import ResponsiveImage from "@/components/ui/ResponsiveImage";
 
 export default function Step0({ onNext }: StepProps) {
  const t = useOnboardingText().step0;
@@ -17,10 +18,18 @@ export default function Step0({ onNext }: StepProps) {
  <div className="absolute bottom-10 left-20 w-32 h-32 bg-earth-100 rounded-full blur-2xl opacity-50" />
  </div>
 
- {/* Logo */}
- <div className="mb-6">
- <Image src="/logo.jpeg" alt="ThrivingMama" width={72} height={72} className="w-18 h-18 rounded-full object-cover shadow-lg border-4 border-white" />
- </div>
+ {/* Logo, then a small self-compassion illustration above the message */}
+ <Image src="/logo.jpeg" alt="ThrivingMama" width={48} height={48} className="w-12 h-12 mb-4 rounded-full object-cover shadow border-2 border-white" />
+ <ResponsiveImage
+ base="illustrations/onboarding-welcome"
+ widths={[320, 640]}
+ width={640}
+ height={640}
+ alt={t.illustrationAlt}
+ sizes="(min-width: 640px) 224px, 176px"
+ priority
+ className="mb-6 w-44 h-44 sm:w-56 sm:h-56 overflow-hidden rounded-full shadow-md"
+ />
 
  {/* Welcome heading */}
  <h1 className="font-heading text-3xl sm:text-4xl font-bold text-warm-gray-900 text-center mb-3">

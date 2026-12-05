@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 import Button from "@/components/ui/Button";
 import Navbar from "@/components/layout/Navbar";
+import AuthShell from "@/components/auth/AuthShell";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { signUp, confirmSignUp } from "@/lib/auth/auth";
 import type { UserRole } from "@/lib/auth/auth";
@@ -85,7 +86,7 @@ export default function RegisterPage() {
  return (
  <>
  <Navbar />
- <main className="flex-1 flex items-center justify-center py-12 px-4">
+ <AuthShell>
  <div className="w-full max-w-md">
  <div className="text-center mb-8">
  <div className="w-16 h-16 mx-auto mb-4 bg-sunshine-100 rounded-full flex items-center justify-center">
@@ -107,7 +108,7 @@ export default function RegisterPage() {
  </div>
  </form>
  </div>
- </main>
+ </AuthShell>
  </>
  );
  }
@@ -115,7 +116,7 @@ export default function RegisterPage() {
  return (
  <>
  <Navbar />
- <main className="flex-1 flex items-center justify-center py-12 px-4">
+ <AuthShell>
  <div className="w-full max-w-lg">
  <div className="text-center mb-8">
  <Image src="/logo.jpeg" alt="ThrivingMama" width={64} height={64} className="w-16 h-16 mx-auto mb-4 rounded-full object-cover" />
@@ -190,7 +191,7 @@ export default function RegisterPage() {
  <Link href="/login" className="font-semibold text-primary-700 hover:text-primary-800">{t.auth.signInLink}</Link>
  </p>
  </div>
- </main>
+ </AuthShell>
  </>
  );
 }

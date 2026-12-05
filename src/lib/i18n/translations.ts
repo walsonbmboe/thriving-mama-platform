@@ -50,6 +50,13 @@ export interface Translations {
     ctaFinalTitle: string;
     ctaFinalDescription: string;
     ctaFinalButton: string;
+    heroImageAlt: string;
+    storyTitle: string;
+    communityTitle: string;
+    communityBody: string;
+    communityCta: string;
+    communityImageAlt: string;
+    ctaImageAlt: string;
   };
   mother: {
     dashboardGreeting: string;
@@ -71,6 +78,7 @@ export interface Translations {
  guides: string;
  videos: string;
  noResults: string;
+ heroImageAlt: string;
  };
  features: {
  aiChat: string;
@@ -124,6 +132,7 @@ export interface Translations {
  passwordsNoMatch: string;
  registrationFailed: string;
  verificationFailed: string;
+ sideImageAlt: string;
  };
  about: {
  title: string;

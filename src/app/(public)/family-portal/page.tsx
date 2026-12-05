@@ -5,6 +5,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Card from "@/components/ui/Card";
+import ResponsiveImage from "@/components/ui/ResponsiveImage";
 import { mockFamilyResources } from "@/lib/mock-data/family-resources";
 
 export default function FamilyPortalPage() {
@@ -35,24 +36,38 @@ export default function FamilyPortalPage() {
       <Navbar />
       <main className="flex-1">
         {/* Hero */}
-        <section className="bg-gradient-to-br from-earth-50 to-secondary-50 py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h1 className="font-heading text-3xl sm:text-4xl font-bold text-warm-gray-900">
-              {t.familyPortal.title}
-            </h1>
-            <p className="mt-4 text-lg text-warm-gray-600 max-w-2xl mx-auto">
-              {t.familyPortal.subtitle}
-            </p>
+        <section className="bg-cream py-12 sm:py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+              <div className="text-center lg:text-left">
+                <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-warm-gray-900">
+                  {t.familyPortal.title}
+                </h1>
+                <p className="mt-4 text-lg text-warm-gray-700 max-w-2xl mx-auto lg:mx-0">
+                  {t.familyPortal.subtitle}
+                </p>
 
-            {/* Search */}
-            <div className="mt-8 max-w-lg mx-auto">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t.familyPortal.searchPlaceholder}
-                className="w-full px-5 py-3 rounded-xl border border-warm-gray-200 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all text-warm-gray-800 placeholder:text-warm-gray-400 shadow-sm"
-                aria-label="Search family portal resources"
+                {/* Search */}
+                <div className="mt-8 max-w-lg mx-auto lg:mx-0">
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t.familyPortal.searchPlaceholder}
+                    className="w-full px-5 py-3 rounded-xl border border-warm-gray-200 bg-white focus:border-primary-400 focus:ring-2 focus:ring-primary-100 outline-none transition-all text-warm-gray-800 placeholder:text-warm-gray-500 shadow-sm"
+                    aria-label={t.familyPortal.searchPlaceholder}
+                  />
+                </div>
+              </div>
+              <ResponsiveImage
+                base="marketing/family-support"
+                widths={[640, 1024, 1536]}
+                width={1536}
+                height={1024}
+                alt={t.familyPortal.heroImageAlt}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                priority
+                className="overflow-hidden rounded-[1.75rem] shadow-lg aspect-[3/2]"
               />
             </div>
           </div>

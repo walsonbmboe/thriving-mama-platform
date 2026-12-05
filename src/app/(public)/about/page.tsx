@@ -3,7 +3,7 @@
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Link from "next/link";
-import Image from "next/image";
+import ResponsiveImage from "@/components/ui/ResponsiveImage";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { BookOpen, Globe, HeartHandshake, Users } from "lucide-react";
 
@@ -39,7 +39,7 @@ export default function AboutPage() {
  <div className="flex justify-center">
  <div className="relative">
  <div className="w-72 h-72 sm:w-80 sm:h-80 lg:w-96 lg:h-96 rounded-2xl overflow-hidden shadow-xl border-4 border-white">
- <Image src="/sharon.jpeg" alt={`${t.about.founderName}, ${t.about.founderRole}`} fill className="object-cover" priority />
+ <ResponsiveImage base="about/sharon-mboe-teburg" widths={[400, 800]} width={800} height={1200} alt={`${t.about.founderName}, ${t.about.founderRole}`} sizes="(min-width: 1024px) 384px, 320px" priority className="h-full w-full" />
  </div>
  <div className="absolute -bottom-3 -right-3 w-24 h-24 bg-gradient-to-br from-primary-400 to-secondary-400 rounded-xl opacity-20" />
  </div>
@@ -68,7 +68,7 @@ export default function AboutPage() {
  <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
  <div className="lg:col-span-1 flex justify-center">
  <div className="w-64 h-80 rounded-2xl overflow-hidden shadow-lg border-4 border-white">
- <Image src="/sharon1.jpeg" alt={t.about.founderName} width={256} height={320} className="object-cover w-full h-full" loading="lazy" />
+ <ResponsiveImage base="about/sharon-mboe-teburg-2" widths={[400, 800]} width={800} height={1200} alt={t.about.founderName} sizes="256px" className="h-full w-full" />
  </div>
  </div>
  <div className="lg:col-span-2">

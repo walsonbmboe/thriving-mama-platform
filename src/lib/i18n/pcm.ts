@@ -52,6 +52,14 @@ export const pcm: Translations = {
     ctaFinalDescription:
       "Join plenty mamas for Africa wey dey find strength, connection, and hope through ThrivingMama.",
     ctaFinalButton: "Start Your Journey Today",
+    heroImageAlt: "Black mama wey hold her pikin wey dey sleep, for house wey sun dey enter.",
+    storyTitle: "We see you, Mama",
+    communityTitle: "Mamas wey really understand",
+    communityBody:
+      "Meet mamas wey dey the same stage, wey dey speak your language and know how these days dey be. Share the hard times and the small wins, for safe and private place.",
+    communityCta: "Find your people",
+    communityImageAlt: "Group of mamas, one dey carry belle and one hold her pikin, dey yarn and support each other.",
+    ctaImageAlt: "Black woman wey dey carry belle dey rest quietly near window wey sun dey enter.",
   },
   mother: {
     dashboardGreeting: "How you dey",
@@ -73,6 +81,7 @@ export const pcm: Translations = {
  guides: "Guides",
  videos: "Videos",
  noResults: "No resource dey wey match your search.",
+ heroImageAlt: "Papa wey hold him newborn pikin wey dey sleep, while the pikin mama dey rest near am.",
  },
  features: {
  aiChat: "AI Chat Coach",
@@ -126,6 +135,7 @@ export const pcm: Translations = {
  passwordsNoMatch: "The two passwords no be the same",
  registrationFailed: "We no fit open the account. Abeg try again.",
  verificationFailed: "We no fit confirm am. Abeg try again.",
+ sideImageAlt: "Black mama wey dey enjoy quiet time with cup of tea near window.",
  },
  about: {
  title: "About ThrivingMama",

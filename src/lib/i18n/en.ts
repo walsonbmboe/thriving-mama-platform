@@ -51,6 +51,14 @@ export const en: Translations = {
     ctaFinalDescription:
       "Join hundreds of mothers across Africa who are finding strength, connection, and hope through ThrivingMama.",
     ctaFinalButton: "Start Your Journey Today",
+    heroImageAlt: "Black mother gently holding her sleeping baby in a sunlit home.",
+    storyTitle: "We see you, Mama",
+    communityTitle: "Mothers who truly understand",
+    communityBody:
+      "Meet mothers at a similar stage, who speak your language and know what these days feel like. Share the hard moments and the small wins, in a safe and private space.",
+    communityCta: "Find your people",
+    communityImageAlt: "A group of mothers, one pregnant and one holding her baby, sharing a supportive conversation.",
+    ctaImageAlt: "Pregnant Black woman resting peacefully beside a sunlit window.",
   },
   mother: {
     dashboardGreeting: "Good morning",
@@ -72,6 +80,7 @@ export const en: Translations = {
  guides: "Guides",
  videos: "Videos",
  noResults: "No resources found matching your search.",
+ heroImageAlt: "A father holding his sleeping newborn while the baby's mother rests beside him.",
  },
  features: {
  aiChat: "AI Chat Coach",
@@ -125,6 +134,7 @@ export const en: Translations = {
  passwordsNoMatch: "Passwords do not match",
  registrationFailed: "Registration failed. Please try again.",
  verificationFailed: "Verification failed. Please try again.",
+ sideImageAlt: "Black mother enjoying a quiet moment with a cup of tea by the window.",
  },
  about: {
  title: "About ThrivingMama",

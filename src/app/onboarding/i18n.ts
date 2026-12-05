@@ -30,6 +30,7 @@ export interface OnboardingText {
     mamaDesc: string;
     supporterTitle: string;
     supporterDesc: string;
+    illustrationAlt: string;
   };
   step1: {
     hearSharon: string;
@@ -93,6 +94,7 @@ const en: OnboardingText = {
     mamaDesc: "Whether you're pregnant or postpartum, this space is yours.",
     supporterTitle: "I'm here to support someone I love",
     supporterDesc: "Resources for partners, family, and friends.",
+    illustrationAlt: "Illustration of a Black mother gently embracing herself with compassion.",
   },
   step1: {
     hearSharon: "Hear from Sharon",
@@ -213,6 +215,7 @@ const fr: OnboardingText = {
     mamaDesc: "Que vous soyez enceinte ou que vous ayez déjà accouché, cet espace est le vôtre.",
     supporterTitle: "Je suis là pour soutenir une personne que j'aime",
     supporterDesc: "Des ressources pour les partenaires, la famille et les amis.",
+    illustrationAlt: "Illustration d'une mère noire qui s'enlace elle-même avec bienveillance.",
   },
   step1: {
     hearSharon: "Écouter Sharon",
@@ -334,6 +337,7 @@ const pcm: OnboardingText = {
     mamaDesc: "Whether you dey carry belle or you don born, this place na your own.",
     supporterTitle: "I dey here to support person wey I love",
     supporterDesc: "Things wey go help partner, family and friends.",
+    illustrationAlt: "Drawing of Black mama wey dey hug herself with love.",
   },
   step1: {
     hearSharon: "Hear from Sharon",

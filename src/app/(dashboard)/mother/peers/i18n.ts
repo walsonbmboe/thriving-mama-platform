@@ -19,6 +19,7 @@ export interface PeersText {
   tryAgain: string;
   genericError: string;
 
+  illustrationAlt: string;
   joinTitle: string;
   joinBody: string;
   guidelinesTitle: string;
@@ -160,6 +161,7 @@ export const peersText: Record<"en" | "fr" | "pcm", PeersText> = {
     loading: "Loading peer support...",
     tryAgain: "Try again",
     genericError: "Something went wrong. Please try again.",
+    illustrationAlt: "Illustration of three mothers sharing a supportive conversation.",
     joinTitle: "Join peer support",
     joinBody:
       "We'll match you with mothers at a similar stage, who speak your language, and who face similar challenges. Other mothers will only see your first name and last initial, your baby's stage, your language and your challenges. They will never see your email or phone number.",
@@ -291,6 +293,7 @@ export const peersText: Record<"en" | "fr" | "pcm", PeersText> = {
     loading: "Chargement du soutien entre mamans...",
     tryAgain: "Réessayer",
     genericError: "Un problème est survenu. Veuillez réessayer.",
+    illustrationAlt: "Illustration de trois mères en pleine conversation bienveillante.",
     joinTitle: "Rejoindre le soutien entre mamans",
     joinBody:
       "Nous vous mettrons en relation avec des mères à une étape proche de la vôtre, qui parlent votre langue et vivent des difficultés semblables. Les autres mères verront seulement votre prénom et l'initiale de votre nom, l'âge de votre bébé, votre langue et vos difficultés. Elles ne verront jamais votre e-mail ni votre numéro de téléphone.",
@@ -419,6 +422,7 @@ export const peersText: Record<"en" | "fr" | "pcm", PeersText> = {
     loading: "E dey load...",
     tryAgain: "Try again",
     genericError: "Something no work. Abeg try again.",
+    illustrationAlt: "Drawing of three mamas wey dey yarn and support each other.",
     joinTitle: "Join mama support",
     joinBody:
       "We go connect you with mamas wey dey the same stage, wey dey speak your language, and wey get the same wahala. Other mamas go only see your first name and first letter of your surname, your pikin stage, your language and your challenges. Dem no go ever see your email or phone number.",
