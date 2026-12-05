@@ -115,12 +115,117 @@ export const epdsQuestions: EPDSQuestion[] = [
 ];
 
 /**
- * Official validated French EPDS (Guedeney & Fermanian, 1998).
- * Paste the OFFICIAL wording here, word for word, in the same shape as
- * `epdsQuestions` above, and keep each option's `value` (score) the same.
- * While this is null, French users see the English questions.
+ * Validated French EPDS (Guedeney N. & Fermanian J., 1998, European Psychiatry 13:83-89).
+ * Original scale: Cox J.L., Holden J.M. & Sagovsky R. (1987), British Journal of Psychiatry.
+ *
+ * Wording checked against three published copies (Revue du Praticien, HUG Geneva,
+ * edinburghdepressionscale.com); where they differed, the wording shared by at
+ * least two was used. Scores (`value`) match the English items exactly:
+ * items 1-2 score 0 to 3 top-down; items 3-10 score 3 to 0 (item 4: 0 to 3).
+ * Do not edit the wording without a clinical source.
  */
-export const epdsQuestionsFr: EPDSQuestion[] | null = null;
+export const epdsQuestionsFr: EPDSQuestion[] | null = [
+  {
+    id: 1,
+    question: "J'ai pu rire et prendre les choses du bon côté",
+    options: [
+      { value: 0, label: "Aussi souvent que d'habitude" },
+      { value: 1, label: "Pas tout à fait autant" },
+      { value: 2, label: "Vraiment beaucoup moins souvent ces jours-ci" },
+      { value: 3, label: "Absolument pas" },
+    ],
+  },
+  {
+    id: 2,
+    question: "Je me suis sentie confiante et joyeuse en pensant à l'avenir",
+    options: [
+      { value: 0, label: "Autant que d'habitude" },
+      { value: 1, label: "Plutôt moins que d'habitude" },
+      { value: 2, label: "Vraiment moins que d'habitude" },
+      { value: 3, label: "Pratiquement pas" },
+    ],
+  },
+  {
+    id: 3,
+    question: "Je me suis reproché, sans raisons, d'être responsable quand les choses allaient mal",
+    options: [
+      { value: 3, label: "Oui, la plupart du temps" },
+      { value: 2, label: "Oui, parfois" },
+      { value: 1, label: "Pas très souvent" },
+      { value: 0, label: "Non, jamais" },
+    ],
+  },
+  {
+    id: 4,
+    question: "Je me suis sentie inquiète ou soucieuse sans motifs",
+    options: [
+      { value: 0, label: "Non, pas du tout" },
+      { value: 1, label: "Presque jamais" },
+      { value: 2, label: "Oui, parfois" },
+      { value: 3, label: "Oui, très souvent" },
+    ],
+  },
+  {
+    id: 5,
+    question: "Je me suis sentie effrayée ou paniquée sans vraiment de raison",
+    options: [
+      { value: 3, label: "Oui, vraiment souvent" },
+      { value: 2, label: "Oui, parfois" },
+      { value: 1, label: "Non, pas très souvent" },
+      { value: 0, label: "Non, pas du tout" },
+    ],
+  },
+  {
+    id: 6,
+    question: "J'ai eu tendance à me sentir dépassée par les évènements",
+    options: [
+      { value: 3, label: "Oui, la plupart du temps, je me suis sentie incapable de faire face aux situations" },
+      { value: 2, label: "Oui, parfois, je ne me suis pas sentie aussi capable de faire face que d'habitude" },
+      { value: 1, label: "Non, j'ai pu faire face à la plupart des situations" },
+      { value: 0, label: "Non, je me suis sentie aussi efficace que d'habitude" },
+    ],
+  },
+  {
+    id: 7,
+    question: "Je me suis sentie si malheureuse que j'ai eu des problèmes de sommeil",
+    options: [
+      { value: 3, label: "Oui, la plupart du temps" },
+      { value: 2, label: "Oui, parfois" },
+      { value: 1, label: "Pas très souvent" },
+      { value: 0, label: "Non, pas du tout" },
+    ],
+  },
+  {
+    id: 8,
+    question: "Je me suis sentie triste ou peu heureuse",
+    options: [
+      { value: 3, label: "Oui, la plupart du temps" },
+      { value: 2, label: "Oui, très souvent" },
+      { value: 1, label: "Pas très souvent" },
+      { value: 0, label: "Non, pas du tout" },
+    ],
+  },
+  {
+    id: 9,
+    question: "Je me suis sentie si malheureuse que j'en ai pleuré",
+    options: [
+      { value: 3, label: "Oui, la plupart du temps" },
+      { value: 2, label: "Oui, très souvent" },
+      { value: 1, label: "Seulement de temps en temps" },
+      { value: 0, label: "Non, jamais" },
+    ],
+  },
+  {
+    id: 10,
+    question: "Il m'est arrivé de penser à me faire du mal",
+    options: [
+      { value: 3, label: "Oui, très souvent" },
+      { value: 2, label: "Parfois" },
+      { value: 1, label: "Presque jamais" },
+      { value: 0, label: "Jamais" },
+    ],
+  },
+];
 
 export const mockEPDSHistory: EPDSResult[] = [
   { id: "epds-001", score: 8, date: "2026-06-10", answers: [1, 1, 1, 1, 0, 1, 1, 1, 1, 0] },

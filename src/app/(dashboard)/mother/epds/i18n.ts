@@ -86,8 +86,10 @@ export const epdsText: Record<"en" | "fr" | "pcm", EpdsText> = {
     resultsTitle: "Résultats EPDS",
     subtitle: "Échelle de dépression postnatale d'Édimbourg - suivez votre santé mentale dans le temps",
     questionOf: "Échelle de dépression postnatale d'Édimbourg - Question {n} sur 10",
+    // Official instruction text of the validated French EPDS.
     instructions:
-      "Choisissez la réponse qui correspond le mieux à ce que vous avez ressenti au cours des 7 derniers jours, et pas seulement aujourd'hui.",
+      "Nous aimerions savoir comment vous vous sentez. Cochez la réponse qui vous semble le mieux décrire comment vous vous êtes sentie durant la semaine (c'est-à-dire sur les 7 jours qui viennent de s'écouler) et pas seulement aujourd'hui.",
+    // Only shown if the French questions are ever switched off.
     questionsInEnglishNote:
       "Les questions sont affichées en anglais pour le moment. La version française officielle et validée sera ajoutée bientôt.",
     previous: "Précédent",
