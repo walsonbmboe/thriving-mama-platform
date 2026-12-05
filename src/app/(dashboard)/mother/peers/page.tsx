@@ -15,6 +15,9 @@ import {
   type PeerProfile,
   type ReportReason,
 } from "@/lib/peers/api";
+import PeerAvatar from "@/components/peers/PeerAvatar";
+import { PEER_AVATARS } from "@/lib/peers/avatars";
+import { resizeToSquareJpeg } from "@/lib/peers/resizeImage";
 
 // ---------- Labels ----------
 
@@ -49,14 +52,6 @@ const GUIDELINES = [
 const challengeLabel = (id: string) => CHALLENGES.find((c) => c.id === id)?.label ?? id;
 const countryName = (code: string) =>
   code && code !== "XX" ? COUNTRIES.find((c) => c.code === code)?.name ?? "" : "";
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .replace(".", "")
-    .slice(0, 2)
-    .toUpperCase();
 const formatTime = (iso: string) => {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
@@ -75,6 +70,8 @@ interface ViewedPeer {
   countryCode: string;
   challenges: string[];
   aboutMe: string | null;
+  avatarId: string | null;
+  photoUrl: string | null;
   /** Where she opened it from, so we can show the right buttons. */
   source: { kind: "match"; match: PeerMatch } | { kind: "connection"; conn: PeerConnection };
 }
@@ -85,6 +82,8 @@ interface MyDetails {
   countryCode: string;
   challenges: string[];
   aboutMe: string | null;
+  avatarId: string | null;
+  photoUrl: string | null;
 }
 
 const MAX_ABOUT_ME = 200;
@@ -119,6 +118,8 @@ const profileToDetails = (p: PeerProfile | null): MyDetails | null =>
         countryCode: p.country_code,
         challenges: p.challenges ?? [],
         aboutMe: p.about_me ?? null,
+        avatarId: p.avatar_id ?? null,
+        photoUrl: p.photo_url ?? null,
       }
     : null;
 
@@ -133,6 +134,7 @@ const DEMO_MATCHES: PeerMatch[] = mockPeerMatches.map((m, i) => ({
   countryCode: "XX",
   challenges: m.challenges,
   aboutMe: i === 0 ? "First-time mum. Nights are hard, but I'm learning every day." : null,
+  avatarId: ["sunflower", null, "butterfly"][i] ?? null,
   matchScore: m.matchScore,
 }));
 const DEMO_CONNECTIONS: PeerConnection[] = mockPeerConnections.map((c) => ({
@@ -146,6 +148,8 @@ const DEMO_CONNECTIONS: PeerConnection[] = mockPeerConnections.map((c) => ({
   peerCountryCode: "CM",
   peerChallenges: ["sleep", "anxiety", "loneliness"],
   peerAboutMe: "Mum of two. Happy to share what helped me with sleep.",
+  peerAvatarId: "hibiscus",
+  peerPhotoUrl: null,
   lastMessage: c.lastMessage ?? null,
   lastMessageAt: c.lastMessageAt ?? null,
   createdAt: c.lastMessageAt ?? "",
@@ -191,6 +195,12 @@ export default function PeersPage() {
   const [editAboutError, setEditAboutError] = useState<string | null>(null);
   const [savingAbout, setSavingAbout] = useState(false);
 
+  // Avatar and photo (edited in the same "My profile" dialog).
+  const [photosEnabled, setPhotosEnabled] = useState(false);
+  const [avatarDraft, setAvatarDraft] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<ReportReason | "">("");
   const [reportDetails, setReportDetails] = useState("");
@@ -212,6 +222,8 @@ export default function PeersPage() {
       countryCode: "CM",
       challenges: ["sleep", "anxiety"],
       aboutMe: null,
+      avatarId: null,
+      photoUrl: null,
     });
     setMatches(DEMO_MATCHES);
     setConnections(DEMO_CONNECTIONS);
@@ -230,8 +242,9 @@ export default function PeersPage() {
     let cancelled = false;
     (async () => {
       try {
-        const { profile } = await peersApi.profile();
+        const { profile, photosEnabled: photosOn } = await peersApi.profile();
         if (cancelled) return;
+        setPhotosEnabled(Boolean(photosOn));
         if (!profile || !profile.is_active) {
           setMode("join");
           return;
@@ -471,8 +484,42 @@ export default function PeersPage() {
 
   const openEditAbout = () => {
     setAboutDraft(myDetails?.aboutMe ?? "");
+    setAvatarDraft(myDetails?.avatarId ?? null);
     setEditAboutError(null);
     setEditAboutOpen(true);
+  };
+
+  // Photos save straight away (they're uploaded files); text and avatar save with "Save".
+  const handlePhotoChosen = async (file: File | undefined) => {
+    if (!file) return;
+    if (demo) return demoNotice();
+    setPhotoBusy(true);
+    setEditAboutError(null);
+    try {
+      const jpeg = await resizeToSquareJpeg(file);
+      const url = await peersApi.uploadPhoto(jpeg);
+      setMyDetails((prev) => (prev ? { ...prev, photoUrl: url } : prev));
+    } catch (err) {
+      setEditAboutError(errorText(err));
+    } finally {
+      setPhotoBusy(false);
+      if (photoInputRef.current) photoInputRef.current.value = "";
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    if (demo) return demoNotice();
+    if (!window.confirm("Remove your photo?")) return;
+    setPhotoBusy(true);
+    setEditAboutError(null);
+    try {
+      await peersApi.removePhoto();
+      setMyDetails((prev) => (prev ? { ...prev, photoUrl: null } : prev));
+    } catch (err) {
+      setEditAboutError(errorText(err));
+    } finally {
+      setPhotoBusy(false);
+    }
   };
 
   const handleSaveAbout = async () => {
@@ -484,7 +531,10 @@ export default function PeersPage() {
     setEditAboutError(null);
     try {
       const res = await peersApi.updateAbout(aboutDraft);
-      setMyDetails((prev) => (prev ? { ...prev, aboutMe: res.aboutMe } : prev));
+      if (avatarDraft !== (myDetails?.avatarId ?? null)) {
+        await peersApi.setAvatar(avatarDraft);
+      }
+      setMyDetails((prev) => (prev ? { ...prev, aboutMe: res.aboutMe, avatarId: avatarDraft } : prev));
       setEditAboutOpen(false);
       setNotice({ kind: "success", text: "Your profile has been updated." });
     } catch (err) {
@@ -503,6 +553,8 @@ export default function PeersPage() {
       countryCode: match.countryCode,
       challenges: match.challenges,
       aboutMe: match.aboutMe ?? null,
+      avatarId: match.avatarId ?? null,
+      photoUrl: null, // not connected yet, so no photo
       source: { kind: "match", match },
     });
 
@@ -514,6 +566,8 @@ export default function PeersPage() {
       countryCode: conn.peerCountryCode,
       challenges: conn.peerChallenges ?? [],
       aboutMe: conn.peerAboutMe ?? null,
+      avatarId: conn.peerAvatarId ?? null,
+      photoUrl: conn.peerPhotoUrl ?? null, // the server only sends this once accepted
       source: { kind: "connection", conn },
     });
 
@@ -713,9 +767,12 @@ export default function PeersPage() {
               {matches.map((match) => (
                 <Card key={match.peerId}>
                   <div className="text-center">
-                    <div className="w-14 h-14 mx-auto mb-3 bg-gradient-to-br from-secondary-300 to-primary-300 rounded-full flex items-center justify-center">
-                      <span className="text-white font-bold">{initials(match.displayName)}</span>
-                    </div>
+                    <PeerAvatar
+                      name={match.displayName}
+                      avatarId={match.avatarId}
+                      size="lg"
+                      className="mx-auto mb-3"
+                    />
                     <button
                       onClick={() => viewMatch(match)}
                       className="font-semibold text-warm-gray-800 hover:text-primary-600 hover:underline"
@@ -830,11 +887,11 @@ export default function PeersPage() {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-secondary-100 rounded-full flex items-center justify-center shrink-0">
-                        <span className="text-sm font-bold text-secondary-700">
-                          {initials(conn.peerName)}
-                        </span>
-                      </div>
+                      <PeerAvatar
+                        name={conn.peerName}
+                        avatarId={conn.peerAvatarId}
+                        photoUrl={conn.peerPhotoUrl}
+                      />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-warm-gray-800 text-sm">{conn.peerName}</p>
                         <p className="text-xs text-warm-gray-500 truncate">
@@ -880,11 +937,12 @@ export default function PeersPage() {
             ) : (
               <>
                 <div className="pb-3 border-b border-warm-gray-100 flex flex-wrap items-center gap-3">
-                  <div className="w-8 h-8 bg-secondary-100 rounded-full flex items-center justify-center">
-                    <span className="text-xs font-bold text-secondary-700">
-                      {initials(selected.peerName)}
-                    </span>
-                  </div>
+                  <PeerAvatar
+                    name={selected.peerName}
+                    avatarId={selected.peerAvatarId}
+                    photoUrl={selected.peerPhotoUrl}
+                    size="sm"
+                  />
                   <button
                     onClick={() => viewConnection(selected)}
                     className="font-semibold text-warm-gray-800 hover:text-primary-600 hover:underline"
@@ -1011,9 +1069,13 @@ export default function PeersPage() {
                   </button>
                 </div>
                 <div className="text-center">
-                  <div className="w-20 h-20 mx-auto mb-3 bg-gradient-to-br from-secondary-300 to-primary-300 rounded-full flex items-center justify-center">
-                    <span className="text-2xl text-white font-bold">{initials(viewing.name)}</span>
-                  </div>
+                  <PeerAvatar
+                    name={viewing.name}
+                    avatarId={viewing.avatarId}
+                    photoUrl={viewing.photoUrl}
+                    size="xl"
+                    className="mx-auto mb-3"
+                  />
                   <h2 id="profile-title" className="font-heading text-xl font-bold text-warm-gray-900">
                     {viewing.name}
                   </h2>
@@ -1134,10 +1196,82 @@ export default function PeersPage() {
           aria-labelledby="edit-about-title"
         >
           <Card className="w-full max-w-md">
-            <h2 id="edit-about-title" className="font-heading text-lg font-bold text-warm-gray-900 mb-1">
-              About me
+            <h2 id="edit-about-title" className="font-heading text-lg font-bold text-warm-gray-900 mb-4">
+              My profile
             </h2>
-            <p className="text-sm text-warm-gray-500 mb-3">
+
+            {/* Photo */}
+            {photosEnabled && (
+              <div className="mb-5 flex items-center gap-4">
+                <PeerAvatar
+                  name="Me"
+                  avatarId={avatarDraft}
+                  photoUrl={myDetails?.photoUrl}
+                  size="xl"
+                />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-warm-gray-800">Photo (optional)</p>
+                  <p className="text-xs text-warm-gray-500 mb-2">
+                    Only mothers you&apos;re connected with can see your photo. Everyone else sees
+                    your avatar.
+                  </p>
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => handlePhotoChosen(e.target.files?.[0])}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      isLoading={photoBusy}
+                      onClick={() => photoInputRef.current?.click()}
+                    >
+                      {myDetails?.photoUrl ? "Change photo" : "Add photo"}
+                    </Button>
+                    {myDetails?.photoUrl && (
+                      <Button size="sm" variant="ghost" disabled={photoBusy} onClick={handleRemovePhoto}>
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Avatar */}
+            <p className="text-sm font-semibold text-warm-gray-800 mb-2">Avatar</p>
+            <div className="grid grid-cols-5 gap-2 mb-5" role="radiogroup" aria-label="Choose an avatar">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={avatarDraft === null}
+                onClick={() => setAvatarDraft(null)}
+                className={`rounded-full p-0.5 ${avatarDraft === null ? "ring-2 ring-primary-500" : ""}`}
+                title="Initials"
+              >
+                <PeerAvatar name="Me" size="lg" className="mx-auto" />
+              </button>
+              {PEER_AVATARS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={avatarDraft === a.id}
+                  onClick={() => setAvatarDraft(a.id)}
+                  className={`rounded-full p-0.5 ${avatarDraft === a.id ? "ring-2 ring-primary-500" : ""}`}
+                  title={a.label}
+                >
+                  <PeerAvatar name={a.label} avatarId={a.id} size="lg" className="mx-auto" />
+                </button>
+              ))}
+            </div>
+
+            {/* About me */}
+            <p className="text-sm font-semibold text-warm-gray-800 mb-1">About me</p>
+            <p className="text-xs text-warm-gray-500 mb-2">
               A sentence or two that helps other mothers get to know you. Your baby&apos;s stage,
               language, country and challenges come from your onboarding answers.
             </p>

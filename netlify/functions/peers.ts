@@ -3,6 +3,16 @@ import { neon } from "@neondatabase/serverless";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
+import {
+  S3Client,
+  GetObjectCommand,
+  HeadObjectCommand,
+  DeleteObjectCommand,
+} from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
+import { randomUUID } from "crypto";
+import { AVATAR_IDS } from "../../src/lib/peers/avatars";
 
 /*
  * Peer support API (Neon Postgres).
@@ -20,6 +30,12 @@ import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
  * POST { action: "join", guidelinesAccepted: true, aboutMe? }
  * POST { action: "leave" }
  * POST { action: "updateAbout", aboutMe }
+ * POST { action: "setAvatar", avatarId | null }
+ * POST { action: "photoUploadUrl" }        -> { url, fields, key } for a direct S3 upload
+ * POST { action: "photoConfirm", key }     -> makes the uploaded photo hers
+ * POST { action: "removePhoto" }
+ *
+ * Photos are only ever sent to mothers with an ACCEPTED connection.
  * POST { action: "connect", peerId }
  * POST { action: "respond", connectionId, accept: true|false }
  * POST { action: "send", connectionId, content }
@@ -39,6 +55,9 @@ const USERS_TABLE = "thriving-mama-users";
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_REPORT_DETAILS = 1000;
 const MAX_ABOUT_ME_LENGTH = 200;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // photos are resized to ~100 KB in the browser
+const PHOTO_URL_SECONDS = 60 * 60; // photo links stop working after 1 hour
+const UPLOAD_URL_SECONDS = 5 * 60;
 const MESSAGE_PAGE_SIZE = 100;
 const MATCH_LIMIT = 3;
 
@@ -64,6 +83,25 @@ const dynamo = DynamoDBDocumentClient.from(
     },
   })
 );
+
+// Profile photos live in a private S3 bucket. If TM_PHOTOS_BUCKET is not set,
+// photos are switched off and everything else keeps working.
+const PHOTOS_BUCKET = process.env.TM_PHOTOS_BUCKET || "";
+const photosEnabled = () => PHOTOS_BUCKET !== "";
+
+let s3Client: S3Client | null = null;
+function s3() {
+  if (!s3Client) {
+    s3Client = new S3Client({
+      region: process.env.TM_AWS_REGION || "us-east-1",
+      credentials: {
+        accessKeyId: process.env.TM_AWS_ACCESS_KEY_ID || "",
+        secretAccessKey: process.env.TM_AWS_SECRET_ACCESS_KEY || "",
+      },
+    });
+  }
+  return s3Client;
+}
 
 let sqlClient: ReturnType<typeof neon> | null = null;
 function db() {
@@ -190,10 +228,41 @@ function cleanAboutMe(raw: unknown): string | null {
 
 async function getProfile(userId: string): Promise<Row | null> {
   const rows = (await db()`
-    SELECT user_id, display_name, baby_stage, language, country_code, challenges, about_me, is_active
+    SELECT user_id, display_name, baby_stage, language, country_code, challenges, about_me,
+           avatar_id, photo_key, is_active
     FROM peer_profiles WHERE user_id = ${userId}
   `) as Row[];
   return rows[0] || null;
+}
+
+/** A short-lived private link to a photo, or null. */
+async function photoUrl(key: unknown): Promise<string | null> {
+  if (!photosEnabled() || typeof key !== "string" || !key) return null;
+  try {
+    return await getSignedUrl(s3(), new GetObjectCommand({ Bucket: PHOTOS_BUCKET, Key: key }), {
+      expiresIn: PHOTO_URL_SECONDS,
+    });
+  } catch (error) {
+    console.error("Could not sign photo URL:", error);
+    return null;
+  }
+}
+
+async function deletePhotoObject(key: unknown) {
+  if (!photosEnabled() || typeof key !== "string" || !key) return;
+  try {
+    await s3().send(new DeleteObjectCommand({ Bucket: PHOTOS_BUCKET, Key: key }));
+  } catch (error) {
+    console.error("Could not delete old photo:", error);
+  }
+}
+
+/** My own profile, with a link to my photo. The raw storage key is not sent. */
+async function getMyProfile(me: string) {
+  const profile = await getProfile(me);
+  if (!profile) return null;
+  const { photo_key, ...rest } = profile;
+  return { ...rest, photo_url: await photoUrl(photo_key) };
 }
 
 async function requireActiveProfile(userId: string): Promise<Row> {
@@ -240,6 +309,7 @@ async function getMatches(me: string) {
   const rows = (await db()`
     SELECT
       p.user_id, p.display_name, p.baby_stage, p.language, p.country_code, p.challenges, p.about_me,
+      p.avatar_id,
       (
         CASE WHEN p.baby_stage = me.baby_stage THEN 40 ELSE 0 END
         + CASE WHEN p.language = me.language THEN 30 ELSE 0 END
@@ -275,6 +345,8 @@ async function getMatches(me: string) {
     countryCode: r.country_code,
     challenges: r.challenges,
     aboutMe: r.about_me ?? null,
+    avatarId: r.avatar_id ?? null,
+    // No photo here: photos are only shown to connected mothers.
     matchScore: Number(r.match_score),
   }));
 }
@@ -287,6 +359,7 @@ async function getConnections(me: string) {
       o.user_id AS peer_id, o.display_name AS peer_name, o.baby_stage AS peer_baby_stage,
       o.language AS peer_language, o.country_code AS peer_country_code, o.challenges AS peer_challenges,
       o.about_me AS peer_about_me,
+      o.avatar_id AS peer_avatar_id, o.photo_key AS peer_photo_key,
       lm.content AS last_message, lm.created_at AS last_message_at
     FROM peer_connections c
     JOIN peer_profiles o
@@ -306,7 +379,7 @@ async function getConnections(me: string) {
     ORDER BY COALESCE(lm.created_at, c.created_at) DESC
   `) as Row[];
 
-  return rows.map((r) => ({
+  return Promise.all(rows.map(async (r) => ({
     connectionId: r.id,
     status: r.status,
     // "incoming" = someone asked me; "outgoing" = I asked them
@@ -318,10 +391,13 @@ async function getConnections(me: string) {
     peerCountryCode: r.peer_country_code,
     peerChallenges: r.peer_challenges ?? [],
     peerAboutMe: r.peer_about_me ?? null,
+    peerAvatarId: r.peer_avatar_id ?? null,
+    // Her photo is only shared once the connection is accepted.
+    peerPhotoUrl: r.status === "accepted" ? await photoUrl(r.peer_photo_key) : null,
     lastMessage: r.last_message ?? null,
     lastMessageAt: r.last_message_at ?? null,
     createdAt: r.created_at,
-  }));
+  })));
 }
 
 async function getMessages(me: string, connectionId: string) {
@@ -406,6 +482,80 @@ async function updateAbout(me: string, body: Row) {
     UPDATE peer_profiles SET about_me = ${aboutMe}, updated_at = now() WHERE user_id = ${me}
   `;
   return { success: true, aboutMe };
+}
+
+async function setAvatar(me: string, body: Row) {
+  await requireActiveProfile(me);
+  const avatarId = body.avatarId == null || body.avatarId === "" ? null : String(body.avatarId);
+  if (avatarId !== null && !AVATAR_IDS.includes(avatarId)) {
+    throw new HttpError(400, "Please choose one of the avatars.");
+  }
+  await db()`
+    UPDATE peer_profiles SET avatar_id = ${avatarId}, updated_at = now() WHERE user_id = ${me}
+  `;
+  return { success: true, avatarId };
+}
+
+/**
+ * Step 1 of a photo upload: give the browser a one-time, 5-minute upload form.
+ * S3 itself rejects anything that isn't a JPEG under 2 MB, or that goes to a
+ * different place than the one we chose.
+ */
+async function photoUploadUrl(me: string) {
+  await requireActiveProfile(me);
+  if (!photosEnabled()) throw new HttpError(503, "Profile photos are not available yet.");
+
+  const key = `peer-photos/${me}/${randomUUID()}.jpg`;
+  const { url, fields } = await createPresignedPost(s3(), {
+    Bucket: PHOTOS_BUCKET,
+    Key: key,
+    Conditions: [
+      ["content-length-range", 1, MAX_PHOTO_BYTES],
+      ["eq", "$Content-Type", "image/jpeg"],
+    ],
+    Fields: { "Content-Type": "image/jpeg" },
+    Expires: UPLOAD_URL_SECONDS,
+  });
+  return { url, fields, key };
+}
+
+/** Step 2 of a photo upload: check the file arrived, then make it her photo. */
+async function photoConfirm(me: string, body: Row) {
+  await requireActiveProfile(me);
+  if (!photosEnabled()) throw new HttpError(503, "Profile photos are not available yet.");
+
+  const key = String(body.key || "");
+  const ownKey = new RegExp(`^peer-photos/${me.replace(/[^a-zA-Z0-9-]/g, "")}/[0-9a-f-]{36}\\.jpg$`);
+  if (!ownKey.test(key)) throw new HttpError(400, "Invalid photo.");
+
+  try {
+    const head = await s3().send(new HeadObjectCommand({ Bucket: PHOTOS_BUCKET, Key: key }));
+    if (!head.ContentLength || head.ContentLength > MAX_PHOTO_BYTES) {
+      await deletePhotoObject(key);
+      throw new HttpError(400, "This photo is too large.");
+    }
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(400, "The photo did not finish uploading. Please try again.");
+  }
+
+  const old = await getProfile(me);
+  await db()`
+    UPDATE peer_profiles SET photo_key = ${key}, updated_at = now() WHERE user_id = ${me}
+  `;
+  if (old?.photo_key && old.photo_key !== key) await deletePhotoObject(old.photo_key);
+
+  return { success: true, photoUrl: await photoUrl(key) };
+}
+
+async function removePhoto(me: string) {
+  const old = await getProfile(me);
+  if (!old) throw new HttpError(403, "Please join peer support first.");
+  await db()`
+    UPDATE peer_profiles SET photo_key = NULL, updated_at = now() WHERE user_id = ${me}
+  `;
+  await deletePhotoObject(old.photo_key);
+  return { success: true };
 }
 
 async function leave(me: string) {
@@ -572,7 +722,10 @@ const handler: Handler = async (event: HandlerEvent) => {
       const params = event.queryStringParameters || {};
       switch (params.action) {
         case "profile":
-          return respond(200, { profile: await getProfile(me) });
+          return respond(200, {
+            profile: await getMyProfile(me),
+            photosEnabled: photosEnabled(),
+          });
         case "matches":
           return respond(200, { matches: await getMatches(me) });
         case "connections":
@@ -593,6 +746,14 @@ const handler: Handler = async (event: HandlerEvent) => {
           return respond(200, await leave(me));
         case "updateAbout":
           return respond(200, await updateAbout(me, body));
+        case "setAvatar":
+          return respond(200, await setAvatar(me, body));
+        case "photoUploadUrl":
+          return respond(200, await photoUploadUrl(me));
+        case "photoConfirm":
+          return respond(200, await photoConfirm(me, body));
+        case "removePhoto":
+          return respond(200, await removePhoto(me));
         case "connect":
           return respond(200, await connect(me, body));
         case "respond":

@@ -1,0 +1,108 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Thriving Mama - private S3 bucket for peer profile photos, plus permission
+  for the existing Netlify IAM user (thriving-mama-netlify-user) to use it.
+  Deploy as a NEW stack named thriving-mama-storage. It does not change the
+  thriving-mama-iam stack.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - production
+    Description: Deployment environment (used for tags)
+
+  NetlifyUserName:
+    Type: String
+    Default: thriving-mama-netlify-user
+    Description: Existing IAM user that the Netlify functions use
+
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: https://thrivingmama.netlify.app,http://localhost:8888,http://localhost:3000
+    Description: Websites allowed to upload photos from the browser (add your custom domain here)
+
+Resources:
+  ProfilePhotosBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      # Bucket names are global, so the account ID keeps this one unique.
+      BucketName: !Sub thriving-mama-profile-photos-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: !Ref AllowedOrigins
+            AllowedMethods:
+              - POST
+              - GET
+            AllowedHeaders:
+              - '*'
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      Tags:
+        - Key: Project
+          Value: thriving-mama
+        - Key: Environment
+          Value: !Ref Environment
+
+  # Only HTTPS requests are allowed to the bucket.
+  ProfilePhotosBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ProfilePhotosBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt ProfilePhotosBucket.Arn
+              - !Sub '${ProfilePhotosBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  # Lets the Netlify functions upload, read and delete peer photos only.
+  ProfilePhotosAccessPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: thriving-mama-profile-photos-access
+      Users:
+        - !Ref NetlifyUserName
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:GetObject
+              - s3:DeleteObject
+            Resource: !Sub '${ProfilePhotosBucket.Arn}/peer-photos/*'
+
+Outputs:
+  BucketName:
+    Description: Put this value in the Netlify env var TM_PHOTOS_BUCKET
+    Value: !Ref ProfilePhotosBucket

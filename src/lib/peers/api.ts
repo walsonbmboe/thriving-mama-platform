@@ -24,6 +24,9 @@ export interface PeerProfile {
   country_code: string;
   challenges: string[];
   about_me: string | null;
+  avatar_id: string | null;
+  /** A 1-hour private link to her own photo, or null. */
+  photo_url: string | null;
   is_active: boolean;
 }
 
@@ -35,6 +38,7 @@ export interface PeerMatch {
   countryCode: string;
   challenges: string[];
   aboutMe: string | null;
+  avatarId: string | null;
   matchScore: number;
 }
 
@@ -49,6 +53,9 @@ export interface PeerConnection {
   peerCountryCode: string;
   peerChallenges: string[];
   peerAboutMe: string | null;
+  peerAvatarId: string | null;
+  /** Only set for accepted connections. */
+  peerPhotoUrl: string | null;
   lastMessage: string | null;
   lastMessageAt: string | null;
   createdAt: string;
@@ -124,7 +131,10 @@ async function request<T>(
 }
 
 export const peersApi = {
-  profile: () => request<{ profile: PeerProfile | null }>("GET", { query: { action: "profile" } }),
+  profile: () =>
+    request<{ profile: PeerProfile | null; photosEnabled?: boolean }>("GET", {
+      query: { action: "profile" },
+    }),
   matches: () => request<{ matches: PeerMatch[] }>("GET", { query: { action: "matches" } }),
   connections: () =>
     request<{ connections: PeerConnection[] }>("GET", { query: { action: "connections" } }),
@@ -140,6 +150,40 @@ export const peersApi = {
       body: { action: "updateAbout", aboutMe },
     }),
   leave: () => request<{ success: boolean }>("POST", { body: { action: "leave" } }),
+  setAvatar: (avatarId: string | null) =>
+    request<{ success: boolean; avatarId: string | null }>("POST", {
+      body: { action: "setAvatar", avatarId },
+    }),
+  removePhoto: () => request<{ success: boolean }>("POST", { body: { action: "removePhoto" } }),
+
+  /**
+   * Uploads an already-resized JPEG straight to private S3 storage,
+   * then tells the server to use it. Returns a link to the new photo.
+   */
+  uploadPhoto: async (jpeg: Blob): Promise<string | null> => {
+    const form = await request<{ url: string; fields: Record<string, string>; key: string }>("POST", {
+      body: { action: "photoUploadUrl" },
+    });
+
+    const data = new FormData();
+    Object.entries(form.fields).forEach(([name, value]) => data.append(name, value));
+    data.append("file", jpeg, "photo.jpg"); // the file must be the last field
+
+    let upload: Response;
+    try {
+      upload = await fetch(form.url, { method: "POST", body: data });
+    } catch {
+      throw new PeerApiError(0, "The photo could not be uploaded. Please check your connection.");
+    }
+    if (!upload.ok) {
+      throw new PeerApiError(upload.status, "The photo could not be uploaded. Please try again.");
+    }
+
+    const done = await request<{ success: boolean; photoUrl: string | null }>("POST", {
+      body: { action: "photoConfirm", key: form.key },
+    });
+    return done.photoUrl;
+  },
   connect: (peerId: string) =>
     request<{ success: boolean }>("POST", { body: { action: "connect", peerId } }),
   respond: (connectionId: string, accept: boolean) =>
