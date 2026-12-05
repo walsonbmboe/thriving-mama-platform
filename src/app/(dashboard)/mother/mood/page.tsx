@@ -7,6 +7,8 @@ import Button from "@/components/ui/Button";
 import { mockMoodHistory, moodLabels } from "@/lib/mock-data/mood";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { authFetch } from "@/lib/auth/authFetch";
+import { usePageText } from "@/lib/i18n/usePageText";
+import { moodText, type MoodText } from "./i18n";
 
 // A normalized entry shape the UI renders. We accept both the API item
 // shape ({ timestamp, rating, note }) and the mock shape ({ date, rating,
@@ -27,40 +29,12 @@ interface ApiMoodItem {
   createdAt: string;
 }
 
-const getQuickTags = (rating: number | null): string[] => {
+// Quick tags are saved in her language, so the AI Coach reads them as she wrote them.
+const getQuickTags = (rating: number | null, t: MoodText): string[] => {
   if (rating === null) return [];
-  if (rating <= 2) {
-    return [
-      "😴 Sleep deprivation",
-      "😰 Overwhelmed",
-      "😢 Crying a lot",
-      "🫂 Feeling alone",
-      "😤 Irritable",
-      "🧠 Can't think straight",
-      "💑 Partner issues",
-      "🏠 Home stress",
-    ];
-  }
-  if (rating === 3) {
-    return [
-      "😴 Tired but okay",
-      "🫂 Could use company",
-      "💪 Managing",
-      "🌤️ Some good moments",
-      "😐 Just getting through",
-      "💑 Relationship stuff",
-    ];
-  }
-  return [
-    "😊 Baby smiled at me",
-    "🙏 Feeling grateful",
-    "😴 Good sleep last night",
-    "💪 Feeling strong",
-    "👭 Connected with someone",
-    "☀️ Got outside today",
-    "🎉 Small win today",
-    "💕 Feeling loved",
-  ];
+  if (rating <= 2) return t.tagsLow;
+  if (rating === 3) return t.tagsOkay;
+  return t.tagsGood;
 };
 
 // Format an ISO timestamp (or an existing date string) into a YYYY-MM-DD
@@ -90,6 +64,7 @@ const fallbackHistory: DisplayMoodEntry[] = mockMoodHistory.map(normalizeEntry);
 
 export default function MoodPage() {
   const { user } = useAuth();
+  const t = usePageText(moodText);
 
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
   const [note, setNote] = useState("");
@@ -173,7 +148,7 @@ export default function MoodPage() {
       }
     } catch (err) {
       console.error("Failed to save mood check-in:", err);
-      setError("We couldn't save your check-in just now. Please try again in a moment.");
+      setError(t.saveError);
     } finally {
       setLoading(false);
     }
@@ -194,17 +169,16 @@ export default function MoodPage() {
   };
 
   const getNoteLabel = () => {
-    if (selectedRating === null) return "Add a note (optional)";
-    if (selectedRating <= 2) return "Want to share what’s weighing on you?";
-    if (selectedRating === 3) return "Anything on your mind today?";
-    if (selectedRating >= 4) return "What’s making today a good day?";
-    return "Add a note (optional)";
+    if (selectedRating === null) return t.noteDefault;
+    if (selectedRating <= 2) return t.noteLow;
+    if (selectedRating === 3) return t.noteOkay;
+    return t.noteGood;
   };
 
   const getPlaceholder = () => {
-    if (selectedRating !== null && selectedRating <= 2) return "I’m feeling this way because...";
-    if (selectedRating !== null && selectedRating >= 4) return "Today I’m thankful for...";
-    return "What’s on your mind?";
+    if (selectedRating !== null && selectedRating <= 2) return t.placeholderLow;
+    if (selectedRating !== null && selectedRating >= 4) return t.placeholderGood;
+    return t.placeholderDefault;
   };
 
   const maxRating = 5;
@@ -216,46 +190,38 @@ export default function MoodPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="font-heading text-2xl font-bold text-warm-gray-900">Mood Tracker</h1>
-        <p className="text-sm text-warm-gray-500">
-          Check in daily to understand your emotional patterns over time.
-        </p>
+        <h1 className="font-heading text-2xl font-bold text-warm-gray-900">{t.title}</h1>
+        <p className="text-sm text-warm-gray-500">{t.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Daily Check-in */}
         <Card className="lg:col-span-1">
           <h2 className="font-heading text-lg font-bold text-warm-gray-800 mb-4">
-            How are you feeling today?
+            {t.question}
           </h2>
 
           {submitted ? (
             <div className="text-center py-8">
               <span className="text-5xl">🌸</span>
-              <p className="mt-4 font-semibold text-warm-gray-800">Thank you for checking in!</p>
-              <p className="text-sm text-warm-gray-500 mt-1">
-                Every check-in helps you understand your patterns.
-              </p>
+              <p className="mt-4 font-semibold text-warm-gray-800">{t.thanks}</p>
+              <p className="text-sm text-warm-gray-500 mt-1">{t.thanksSub}</p>
 
               {consecutiveLowMood && (
                 <div className="mt-6 text-left rounded-2xl border border-primary-100 bg-primary-50/60 p-5">
                   <div className="flex items-start gap-3">
                     <span className="text-2xl">🫂</span>
                     <div>
-                      <p className="font-semibold text-warm-gray-800">
-                        We’ve noticed a few tender days in a row.
-                      </p>
-                      <p className="text-sm text-warm-gray-600 mt-1">
-                        Would it help to talk it through? You don’t have to carry this on your own.
-                      </p>
+                      <p className="font-semibold text-warm-gray-800">{t.lowDaysTitle}</p>
+                      <p className="text-sm text-warm-gray-600 mt-1">{t.lowDaysBody}</p>
                       <div className="flex flex-col sm:flex-row gap-2 mt-4">
                         <Link href="/mother/epds" className="flex-1">
                           <Button variant="secondary" className="w-full">
-                            Take the EPDS check
+                            {t.takeEpds}
                           </Button>
                         </Link>
                         <Link href="/mother/chat" className="flex-1">
-                          <Button className="w-full">Talk to Mama AI</Button>
+                          <Button className="w-full">{t.talkToCoach}</Button>
                         </Link>
                       </div>
                     </div>
@@ -275,10 +241,10 @@ export default function MoodPage() {
                         ? "border-primary-500 bg-primary-50 scale-105"
                         : "border-warm-gray-100 hover:border-warm-gray-200"
                     }`}
-                    aria-label={`Rate mood as ${moodLabels[rating].label}`}
+                    aria-label={t.rateAria.replace("{label}", t.labels[rating])}
                   >
                     <span className="text-2xl">{moodLabels[rating].emoji}</span>
-                    <span className="text-xs mt-1 text-warm-gray-600">{moodLabels[rating].label}</span>
+                    <span className="text-xs mt-1 text-warm-gray-600">{t.labels[rating]}</span>
                   </button>
                 ))}
               </div>
@@ -289,7 +255,7 @@ export default function MoodPage() {
                 </label>
 
                 <div className="flex flex-wrap gap-2 mb-3">
-                  {getQuickTags(selectedRating).map((tag) => (
+                  {getQuickTags(selectedRating, t).map((tag) => (
                     <button
                       key={tag}
                       type="button"
@@ -326,7 +292,7 @@ export default function MoodPage() {
                 disabled={selectedRating === null || loading}
                 className="w-full"
               >
-                {loading ? "Saving…" : "Submit Check-in"}
+                {loading ? t.saving : t.submit}
               </Button>
             </>
           )}
@@ -335,7 +301,7 @@ export default function MoodPage() {
         {/* Mood Chart */}
         <Card className="lg:col-span-2">
           <h2 className="font-heading text-lg font-bold text-warm-gray-800 mb-4">
-            30-Day Mood History
+            {t.historyTitle}
           </h2>
 
           {/* Simple bar chart */}
@@ -353,7 +319,7 @@ export default function MoodPage() {
                 <div
                   key={index}
                   className="flex-1 flex flex-col items-center justify-end h-full"
-                  title={`${entry.date}: ${moodLabels[entry.rating]?.label || "N/A"}${entry.note ? ` - ${entry.note}` : ""}`}
+                  title={`${entry.date}: ${t.labels[entry.rating] || "N/A"}${entry.note ? ` - ${entry.note}` : ""}`}
                 >
                   <div
                     className={`w-full rounded-t-sm ${colors[entry.rating - 1]} transition-all hover:opacity-80`}
@@ -366,14 +332,14 @@ export default function MoodPage() {
 
           {/* Legend */}
           <div className="flex justify-between mt-4 text-xs text-warm-gray-500">
-            <span>30 days ago</span>
-            <span>Today</span>
+            <span>{t.daysAgo30}</span>
+            <span>{t.today}</span>
           </div>
 
           <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-warm-gray-100">
-            {Object.entries(moodLabels).map(([rating, { label, emoji }]) => (
+            {Object.entries(moodLabels).map(([rating, { emoji }]) => (
               <span key={rating} className="flex items-center gap-1 text-xs text-warm-gray-600">
-                {emoji} {label}
+                {emoji} {t.labels[Number(rating)]}
               </span>
             ))}
           </div>
@@ -383,7 +349,7 @@ export default function MoodPage() {
       {/* Recent Entries */}
       <Card className="mt-6">
         <h2 className="font-heading text-lg font-bold text-warm-gray-800 mb-4">
-          Recent Entries
+          {t.recentTitle}
         </h2>
         <div className="space-y-3">
           {recentEntries.map((entry, index) => (
@@ -396,7 +362,7 @@ export default function MoodPage() {
                 )}
               </div>
               <span className={`px-2 py-0.5 text-xs font-medium rounded-full border ${moodLabels[entry.rating]?.color}`}>
-                {moodLabels[entry.rating]?.label}
+                {t.labels[entry.rating]}
               </span>
             </div>
           ))}

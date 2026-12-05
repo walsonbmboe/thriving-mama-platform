@@ -8,7 +8,10 @@ import HotlineList from "@/components/crisis/HotlineList";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { authFetch } from "@/lib/auth/authFetch";
 import { useProfile } from "@/lib/auth/useProfile";
-import { epdsQuestions, mockEPDSHistory } from "@/lib/mock-data/epds";
+import { epdsQuestions, epdsQuestionsFr, mockEPDSHistory } from "@/lib/mock-data/epds";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { usePageText } from "@/lib/i18n/usePageText";
+import { epdsText, type EpdsText } from "./i18n";
 
 const EPDS_ENDPOINT = "/.netlify/functions/epds";
 
@@ -59,33 +62,23 @@ function normalizeMockResults(): HistoryEntry[] {
   }));
 }
 
-function getScoreMessage(score: number) {
+function getScoreMessage(score: number, t: EpdsText) {
   if (score < 10)
-    return {
-      level: "Low risk",
-      color: "text-accent-600",
-      bg: "bg-accent-50",
-      message: "Your score suggests you're coping well. Keep up the good work!",
-    };
+    return { ...t.low, color: "text-accent-600", bg: "bg-accent-50" };
   if (score < 13)
-    return {
-      level: "Moderate risk",
-      color: "text-sunshine-600",
-      bg: "bg-sunshine-50",
-      message:
-        "Your score suggests you may benefit from speaking with a counselor. Consider booking a session.",
-    };
-  return {
-    level: "High risk",
-    color: "text-red-600",
-    bg: "bg-red-50",
-    message:
-      "Your score suggests you need support. Please speak with a counselor as soon as possible.",
-  };
+    return { ...t.moderate, color: "text-sunshine-600", bg: "bg-sunshine-50" };
+  return { ...t.high, color: "text-red-600", bg: "bg-red-50" };
 }
 
 function EPDSContent() {
   const { user } = useAuth();
+  const t = usePageText(epdsText);
+  const { language } = useLanguage();
+  // Only validated wordings are used. French switches over once the
+  // official text is added; everyone else sees the English original.
+  const useFrenchQuestions = language === "fr" && epdsQuestionsFr !== null;
+  const questions = useFrenchQuestions ? epdsQuestionsFr! : epdsQuestions;
+  const showEnglishNote = !useFrenchQuestions && t.questionsInEnglishNote;
   const searchParams = useSearchParams();
   const fromOnboarding = searchParams.get("source") === "onboarding";
 
@@ -214,14 +207,14 @@ function EPDSContent() {
   // ------------------------------------------------------------------
   if (showResult && submitResult) {
     const score = submitResult.score;
-    const result = getScoreMessage(score);
+    const result = getScoreMessage(score, t);
     // Her country comes from her onboarding profile (not her login token).
     const countryCode = profile?.countryCode ?? undefined;
     return (
       <div>
         <div className="mb-8">
           <h1 className="font-heading text-2xl font-bold text-warm-gray-900">
-            EPDS Results
+            {t.resultsTitle}
           </h1>
         </div>
         <Card className={`max-w-lg mx-auto ${result.bg}`}>
@@ -231,7 +224,7 @@ function EPDSContent() {
                 {score}
               </span>
             </div>
-            <p className="text-sm text-warm-gray-500 mb-2">out of 30</p>
+            <p className="text-sm text-warm-gray-500 mb-2">{t.outOf30}</p>
             <h2 className={`font-heading text-xl font-bold ${result.color} mb-3`}>
               {result.level}
             </h2>
@@ -242,9 +235,7 @@ function EPDSContent() {
                 <HotlineList
                   countryCode={countryCode}
                   introMessage={
-                    submitResult.score >= 13
-                      ? "Your score indicates you need support right now. Please contact one of these services."
-                      : "Your score suggests you would benefit from additional support. Please reach out."
+                    submitResult.score >= 13 ? t.crisisIntroHigh : t.crisisIntroSelfHarm
                   }
                 />
                 <div className="flex flex-col gap-3 mt-5">
@@ -252,7 +243,7 @@ function EPDSContent() {
                     variant="primary"
                     onClick={() => (window.location.href = "/mother/chat")}
                   >
-                    Talk to Mama AI now
+                    {t.talkToCoach}
                   </Button>
                 </div>
               </div>
@@ -261,11 +252,11 @@ function EPDSContent() {
                 variant="primary"
                 onClick={() => (window.location.href = "/mother/booking")}
               >
-                Book a Counselor Session
+                {t.bookCounselor}
               </Button>
             ) : (
               <p className="text-sm text-accent-600 font-medium mb-2">
-                Keep nurturing yourself - you're doing great.
+                {t.keepGoing}
               </p>
             )}
 
@@ -275,11 +266,11 @@ function EPDSContent() {
                 className="mt-3"
                 onClick={() => (window.location.href = "/mother")}
               >
-                Continue to my dashboard
+                {t.continueDashboard}
               </Button>
             ) : (
               <Button variant="ghost" className="mt-3" onClick={resetScreening}>
-                Back to History
+                {t.backToHistory}
               </Button>
             )}
           </div>
@@ -292,17 +283,24 @@ function EPDSContent() {
   // QUESTION VIEW
   // ------------------------------------------------------------------
   if (!showHistory) {
-    const question = epdsQuestions[currentQuestion];
+    const question = questions[currentQuestion];
     return (
       <div>
         <div className="mb-8">
           <h1 className="font-heading text-2xl font-bold text-warm-gray-900">
-            EPDS Screening
+            {t.title}
           </h1>
           <p className="text-sm text-warm-gray-500">
-            Edinburgh Postnatal Depression Scale - Question{" "}
-            {currentQuestion + 1} of 10
+            {t.questionOf.replace("{n}", String(currentQuestion + 1))}
           </p>
+        </div>
+
+        {/* Official EPDS instruction: answer for the past 7 days */}
+        <div className="max-w-lg mx-auto mb-4 rounded-xl bg-secondary-50 border border-secondary-200 p-3 text-sm text-warm-gray-700">
+          {t.instructions}
+          {showEnglishNote && (
+            <p className="mt-2 text-xs text-warm-gray-500">{t.questionsInEnglishNote}</p>
+          )}
         </div>
 
         {/* Progress bar */}
@@ -343,11 +341,11 @@ function EPDSContent() {
               }
               disabled={currentQuestion === 0}
             >
-              Previous
+              {t.previous}
             </Button>
             {currentQuestion === 9 && allAnswered && (
               <Button onClick={handleSubmit} disabled={submitting}>
-                {submitting ? "Submitting..." : "Submit Screening"}
+                {submitting ? t.submitting : t.submit}
               </Button>
             )}
           </div>
@@ -364,23 +362,20 @@ function EPDSContent() {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="font-heading text-2xl font-bold text-warm-gray-900">
-            EPDS Screening
+            {t.title}
           </h1>
-          <p className="text-sm text-warm-gray-500">
-            Edinburgh Postnatal Depression Scale - track your mental health over
-            time
-          </p>
+          <p className="text-sm text-warm-gray-500">{t.subtitle}</p>
         </div>
-        <Button onClick={() => setShowHistory(false)}>Take New Screening</Button>
+        <Button onClick={() => setShowHistory(false)}>{t.takeNew}</Button>
       </div>
 
       {/* Score History Chart */}
       <Card className="mb-6">
         <h2 className="font-heading text-lg font-bold text-warm-gray-800 mb-4">
-          Score History
+          {t.scoreHistory}
         </h2>
         {loading ? (
-          <p className="text-sm text-warm-gray-500">Loading your history...</p>
+          <p className="text-sm text-warm-gray-500">{t.loadingHistory}</p>
         ) : (
           <div className="flex items-end gap-4 h-48">
             {epdsHistory
@@ -416,13 +411,13 @@ function EPDSContent() {
         )}
         <div className="flex gap-4 mt-4 pt-4 border-t border-warm-gray-100 text-xs">
           <span className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded bg-accent-400" /> Low risk (&lt;10)
+            <span className="w-3 h-3 rounded bg-accent-400" /> {t.legendLow}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded bg-sunshine-400" /> Moderate (10-12)
+            <span className="w-3 h-3 rounded bg-sunshine-400" /> {t.legendModerate}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded bg-red-400" /> High risk (13+)
+            <span className="w-3 h-3 rounded bg-red-400" /> {t.legendHigh}
           </span>
         </div>
       </Card>
@@ -430,14 +425,14 @@ function EPDSContent() {
       {/* History List */}
       <Card>
         <h2 className="font-heading text-lg font-bold text-warm-gray-800 mb-4">
-          Past Results
+          {t.pastResults}
         </h2>
         {loading ? (
-          <p className="text-sm text-warm-gray-500">Loading your history...</p>
+          <p className="text-sm text-warm-gray-500">{t.loadingHistory}</p>
         ) : (
           <div className="space-y-3">
             {epdsHistory.map((result) => {
-              const scoreInfo = getScoreMessage(result.score);
+              const scoreInfo = getScoreMessage(result.score, t);
               return (
                 <div
                   key={result.key}

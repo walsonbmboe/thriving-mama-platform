@@ -114,6 +114,14 @@ export const epdsQuestions: EPDSQuestion[] = [
   },
 ];
 
+/**
+ * Official validated French EPDS (Guedeney & Fermanian, 1998).
+ * Paste the OFFICIAL wording here, word for word, in the same shape as
+ * `epdsQuestions` above, and keep each option's `value` (score) the same.
+ * While this is null, French users see the English questions.
+ */
+export const epdsQuestionsFr: EPDSQuestion[] | null = null;
+
 export const mockEPDSHistory: EPDSResult[] = [
   { id: "epds-001", score: 8, date: "2026-06-10", answers: [1, 1, 1, 1, 0, 1, 1, 1, 1, 0] },
   { id: "epds-002", score: 12, date: "2026-05-27", answers: [2, 1, 2, 1, 1, 2, 1, 1, 1, 0] },
