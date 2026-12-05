@@ -23,12 +23,18 @@ export interface MotherProfile {
  * (e.g. plain `npm run dev`, where functions don't run).
  */
 export function useProfile() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [profile, setProfile] = useState<MotherProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user?.userId) return;
+    if (authLoading) return;
+    if (!user?.userId) {
+      // Not logged in (e.g. the public crisis page): nothing to load.
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -45,7 +51,7 @@ export function useProfile() {
     return () => {
       cancelled = true;
     };
-  }, [user?.userId]);
+  }, [user?.userId, authLoading]);
 
   return { profile, loading };
 }

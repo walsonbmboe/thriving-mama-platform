@@ -6,6 +6,7 @@ import Card from "@/components/ui/Card";
 import HotlineList from "@/components/crisis/HotlineList";
 import { authFetch } from "@/lib/auth/authFetch";
 import { useProfile } from "@/lib/auth/useProfile";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 interface ChatMessage {
   id: string;
@@ -34,6 +35,7 @@ function generateNewSessionId(): string {
 
 export default function ChatPage() {
   const { profile } = useProfile();
+  const { t } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -115,8 +117,7 @@ export default function ChatPage() {
       const errorMessage: ChatMessage = {
         id: `msg-${Date.now() + 1}`,
         role: "assistant",
-        content:
-          "I'm sorry, I'm having trouble connecting right now. Please try again in a moment. If you need support right now, please open Crisis Support (link below the chat) or call your local emergency number.",
+        content: t.crisis.chatError,
         timestamp: new Date().toISOString(),
       };
 
@@ -161,7 +162,7 @@ export default function ChatPage() {
                 <div className="mb-3 p-4 bg-red-50 border-2 border-red-200 rounded-xl">
                   <HotlineList
                     countryCode={profile?.countryCode ?? undefined}
-                    introMessage="It sounds like you may be going through something very hard right now. Please reach out to one of these people. They are there to help, any time."
+                    introMessage={t.crisis.chatBannerIntro}
                   />
                 </div>
               )}
@@ -227,11 +228,11 @@ export default function ChatPage() {
             </button>
           </div>
           <p className="mt-2 text-xs text-warm-gray-400 text-center">
-            If you are in danger or thinking of harming yourself or your baby, please{" "}
+            {t.crisis.chatFooter}{" "}
             <Link href="/mother/crisis-support" className="underline font-semibold text-red-600">
-              get help now
-            </Link>{" "}
-            or call your local emergency number.
+              {t.crisis.chatFooterLink}
+            </Link>
+            .
           </p>
         </div>
       </Card>

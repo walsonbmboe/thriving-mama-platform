@@ -30,8 +30,11 @@ export default function Footer() {
  <div>
  <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-3">{t.footer.crisisSupport}</h3>
  <ul className="space-y-2">
- <li className="text-sm">Emergency: <span className="text-primary-300 font-semibold">112</span></li>
- <li className="text-sm">Crisis Line: <span className="text-primary-300 font-semibold">988</span></li>
+ <li>
+ <Link href="/crisis" className="inline-block rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors">
+ {t.footer.getHelpNow}
+ </Link>
+ </li>
  <li className="text-sm text-warm-gray-400">{t.footer.available247}</li>
  </ul>
  </div>
@@ -39,8 +42,8 @@ export default function Footer() {
  <div className="border-t border-warm-gray-700 mt-8 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
  <p className="text-xs text-warm-gray-500">&copy; {new Date().getFullYear()} {t.footer.copyright}</p>
  <div className="flex gap-4">
- <Link href="#" className="text-xs text-warm-gray-500 hover:text-warm-gray-300">Privacy Policy</Link>
- <Link href="#" className="text-xs text-warm-gray-500 hover:text-warm-gray-300">Terms of Service</Link>
+ <Link href="#" className="text-xs text-warm-gray-500 hover:text-warm-gray-300">{t.footer.privacy}</Link>
+ <Link href="#" className="text-xs text-warm-gray-500 hover:text-warm-gray-300">{t.footer.terms}</Link>
  </div>
  </div>
  </div>

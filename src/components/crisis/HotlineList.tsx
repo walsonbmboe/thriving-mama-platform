@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Hotline, HotlineType } from "@/types/hotlines";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 interface HotlineListProps {
   countryCode?: string;
@@ -20,13 +21,6 @@ const TYPE_ORDER: Record<HotlineType, number> = {
   maternal: 1,
   psychiatric: 2,
   counselor: 3,
-};
-
-const TYPE_LABELS: Record<HotlineType, string> = {
-  emergency: "Emergency",
-  maternal: "Maternal Health",
-  psychiatric: "Psychiatric",
-  counselor: "ThrivingMama Counselor",
 };
 
 function badgeClasses(type: HotlineType): string {
@@ -78,6 +72,13 @@ function LoadingSkeleton() {
 }
 
 function HotlineCard({ hotline }: { hotline: Hotline }) {
+  const { t } = useLanguage();
+  const TYPE_LABELS: Record<HotlineType, string> = {
+    emergency: t.crisis.typeEmergency,
+    maternal: t.crisis.typeMaternal,
+    psychiatric: t.crisis.typePsychiatric,
+    counselor: t.crisis.typeCounselor,
+  };
   const isCounselor = hotline.type === "counselor";
   const isEmergency = hotline.type === "emergency";
 
@@ -146,7 +147,7 @@ function HotlineCard({ hotline }: { hotline: Hotline }) {
                 : "text-primary-600 hover:text-primary-700"
             }`}
           >
-            Visit website
+            {t.crisis.visitWebsite}
           </a>
         )}
       </div>
@@ -156,7 +157,7 @@ function HotlineCard({ hotline }: { hotline: Hotline }) {
           href={hotline.bookingUrl}
           className="mt-4 inline-block rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-primary-600 shadow-sm transition-colors hover:bg-warm-gray-50"
         >
-          Book a Counselor
+          {t.crisis.bookCounselor}
         </a>
       )}
 
@@ -169,9 +170,10 @@ export default function HotlineList({
   countryCode,
   introMessage,
 }: HotlineListProps) {
+  const { t } = useLanguage();
   const [hotlines, setHotlines] = useState<Hotline[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -179,7 +181,7 @@ export default function HotlineList({
 
     async function load() {
       setLoading(true);
-      setError(null);
+      setError(false);
       try {
         const res = await fetch(
           `/.netlify/functions/hotlines?countryCode=${encodeURIComponent(code)}`
@@ -191,11 +193,9 @@ export default function HotlineList({
         if (!cancelled) {
           setHotlines(data.hotlines || []);
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          setError(
-            "We couldn't load the support lines right now. Please try again."
-          );
+          setError(true);
         }
       } finally {
         if (!cancelled) {
@@ -216,7 +216,7 @@ export default function HotlineList({
   return (
     <div className="mx-auto w-full max-w-3xl">
       <h2 className="font-heading text-2xl font-bold text-warm-gray-900">
-        You don&apos;t have to face this alone
+        {t.crisis.hotlinesHeading}
       </h2>
 
       {introMessage && (
@@ -230,7 +230,7 @@ export default function HotlineList({
           <LoadingSkeleton />
         ) : error ? (
           <p className="rounded-2xl border border-[#f5b8b0] bg-red-50 p-5 text-[#db5a47]">
-            {error}
+            {t.crisis.hotlinesError}
           </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">

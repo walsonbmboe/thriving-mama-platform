@@ -142,5 +142,34 @@ export interface Translations {
     crisisSupport: string;
     available247: string;
     copyright: string;
+    getHelpNow: string;
+    privacy: string;
+    terms: string;
+  };
+  /** Crisis Support pages, the hotline list and the chat crisis banner. */
+  crisis: {
+    title: string;
+    intro: string;
+    countryQuestion: string;
+    chooseCountry: string;
+    findingSupport: string;
+    talkToCoach: string;
+    continueSetup: string;
+    publicAccountNote: string;
+    createAccount: string;
+    logIn: string;
+    chatBannerIntro: string;
+    chatFooter: string;
+    chatFooterLink: string;
+    chatError: string;
+    hotlinesHeading: string;
+    hotlinesError: string;
+    typeEmergency: string;
+    typeMaternal: string;
+    typePsychiatric: string;
+    typeCounselor: string;
+    visitWebsite: string;
+    bookCounselor: string;
+    countries: Record<string, string>;
   };
 }
