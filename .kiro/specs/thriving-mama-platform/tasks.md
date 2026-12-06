@@ -145,13 +145,15 @@
   - [ ] 18.8 Perform end-to-end manual testing across all three roles (Mother, Counselor, Admin) on staging before production launch
 
 - [ ] 19. Progressive Web App (PWA) & Offline Capability [PLANNED ENHANCEMENT — implement after core functionality is complete]
-  - [ ] 19.1 Add Web App Manifest — app name, short name, description, theme/background colours (African-inspired palette), display mode "standalone", orientation, and full icon set (192x192, 512x512, maskable icons) using the ThrivingMama logo
-  - [ ] 19.2 Integrate service worker via @serwist/next (or next-pwa) — compatible with the existing Next.js static export (output: "export") configuration
-  - [ ] 19.3 Configure caching strategies — cache-first for static assets (JS, CSS, fonts, images), stale-while-revalidate for pages, network-first for API calls with offline fallback
+  - [x] 19.1 Add Web App Manifest — app name, short name, description, theme/background colours (African-inspired palette), display mode "standalone", orientation, and full icon set (192x192, 512x512, maskable icons) using the ThrivingMama logo
+  - [x] 19.2 Integrate service worker via @serwist/next (or next-pwa) — compatible with the existing Next.js static export (output: "export") configuration
+    - Done without a package: `scripts/sw-template.js` + `scripts/build-sw.mjs` (npm postbuild) generates `out/sw.js` with the exact files the crisis/offline pages need.
+  - [x] 19.3 Configure caching strategies — cache-first for static assets (JS, CSS, fonts, images), stale-while-revalidate for pages, network-first for API calls with offline fallback
+    - Pages are network-first (fresh content when online). Only the public hotline API is cached (all 7 countries at install); private APIs (chat, mood, EPDS, peers, profile) are never cached, by design.
   - [ ] 19.4 Implement "Add to Home Screen" install prompt — custom install banner with warm, mother-friendly copy; detect installability and prompt at an appropriate moment (not on first load)
   - [ ] 19.5 Enable offline reading — cache Family Portal resources, past chat messages, mood history, and EPDS score history so they are viewable without connectivity
-  - [ ] 19.6 Implement offline-first mood check-ins — queue check-ins submitted offline in IndexedDB, display "will sync when online" indicator, auto-sync to DynamoDB via Background Sync API when connection returns
-  - [ ] 19.7 Build offline fallback UI — friendly offline page/state for features that require connectivity (AI chat, login, booking), reassuring the mother rather than showing a browser error
+  - [x] 19.6 Implement offline-first mood check-ins (done with a per-user localStorage outbox synced on reconnect/app open; cleared on logout. Background Sync not used: unsupported on iOS) — queue check-ins submitted offline in IndexedDB, display "will sync when online" indicator, auto-sync to DynamoDB via Background Sync API when connection returns
+  - [x] 19.7 Build offline fallback UI — friendly offline page/state for features that require connectivity (AI chat, login, booking), reassuring the mother rather than showing a browser error
   - [ ] 19.8 Handle service worker updates gracefully — show a gentle "new version available, tap to refresh" prompt when a new deploy is detected
   - [ ] 19.9 Verify PWA quality — run Lighthouse PWA audit, confirm installability, offline load, and performance on low-end Android devices and slow 3G network conditions
   - [ ] 19.10 Test push notification support (future) — evaluate web push for daily mood check-in and EPDS reminders as an alternative/supplement to in-app notifications

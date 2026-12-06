@@ -1,0 +1,23 @@
+{
+  "name": "ThrivingMama",
+  "short_name": "ThrivingMama",
+  "description": "Maternal mental health support for mothers: AI Coach, mood check-ins, peer support and crisis help, in English, French and Pidgin.",
+  "id": "/",
+  "start_url": "/mother",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF8F2",
+  "theme_color": "#C2410C",
+  "lang": "en",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Mood check-in", "url": "/mother/mood", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Get help now", "url": "/crisis", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -45,6 +45,32 @@ async function variants(input, base, widths) {
   }
 }
 
+// App icons for the PWA (home screen, splash screen), made from the logo.
+const CREAM = { r: 255, g: 248, b: 242, alpha: 1 };
+async function buildIcons() {
+  const logo = "public/logo.jpeg";
+  if (!fs.existsSync(logo)) return;
+  fs.mkdirSync("public/icons", { recursive: true });
+  // Round logo on a cream square, like the site.
+  const round = async (size, inset) => {
+    const inner = Math.round(size * inset);
+    const mask = Buffer.from(
+      `<svg width="${inner}" height="${inner}"><circle cx="${inner / 2}" cy="${inner / 2}" r="${inner / 2}" fill="#fff"/></svg>`
+    );
+    const circle = await sharp(logo).resize(inner, inner).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+    return sharp({ create: { width: size, height: size, channels: 4, background: CREAM } })
+      .composite([{ input: circle, gravity: "center" }])
+      .png();
+  };
+  await (await round(192, 0.9)).toFile("public/icons/icon-192.png");
+  await (await round(512, 0.9)).toFile("public/icons/icon-512.png");
+  // "Maskable": phones crop icons to their own shape, so keep the logo in the safe middle 70%.
+  await (await round(512, 0.7)).toFile("public/icons/maskable-512.png");
+  await (await round(180, 0.9)).toFile("public/icons/apple-touch-icon.png");
+  console.log("icons: public/icons/{icon-192,icon-512,maskable-512,apple-touch-icon}.png");
+}
+await buildIcons();
+
 for (const img of IMAGES) {
   if (!fs.existsSync(img.src)) {
     console.warn(`skip (missing): ${img.src}`);

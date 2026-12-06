@@ -20,6 +20,7 @@ export interface MoodText {
   placeholderGood: string;
   placeholderDefault: string;
   saveError: string;
+  savedOffline: string;
   saving: string;
   submit: string;
   historyTitle: string;
@@ -52,6 +53,7 @@ export const moodText: Record<"en" | "fr" | "pcm", MoodText> = {
     placeholderGood: "Today I'm thankful for...",
     placeholderDefault: "What's on your mind?",
     saveError: "We couldn't save your check-in just now. Please try again in a moment.",
+    savedOffline: "You're offline, so we saved this on your phone. It will be sent when you reconnect.",
     saving: "Saving…",
     submit: "Submit Check-in",
     historyTitle: "30-Day Mood History",
@@ -107,6 +109,8 @@ export const moodText: Record<"en" | "fr" | "pcm", MoodText> = {
     placeholderGood: "Aujourd'hui, je suis reconnaissante pour...",
     placeholderDefault: "À quoi pensez-vous ?",
     saveError: "Nous n'avons pas pu enregistrer votre point. Réessayez dans un instant, s'il vous plaît.",
+    savedOffline:
+      "Vous êtes hors ligne : nous l'avons enregistré sur votre téléphone. Il sera envoyé dès votre reconnexion.",
     saving: "Enregistrement…",
     submit: "Enregistrer",
     historyTitle: "Humeur des 30 derniers jours",
@@ -162,6 +166,7 @@ export const moodText: Record<"en" | "fr" | "pcm", MoodText> = {
     placeholderGood: "Today I dey thankful for...",
     placeholderDefault: "Wetin dey your mind?",
     saveError: "We no fit save your check-in now. Abeg try again small time.",
+    savedOffline: "Network no dey, so we keep am for your phone. E go send when network come back.",
     saving: "E dey save…",
     submit: "Send my check-in",
     historyTitle: "How I Don Dey for 30 Days",

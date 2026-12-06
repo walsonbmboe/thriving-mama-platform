@@ -10,6 +10,7 @@ import { authFetch } from "@/lib/auth/authFetch";
 import { usePageText } from "@/lib/i18n/usePageText";
 import { moodText, type MoodText } from "./i18n";
 import MoodIcon from "@/components/mood/MoodIcon";
+import { isNetworkError, queueCheckin } from "@/lib/mood/outbox";
 
 // A normalized entry shape the UI renders. We accept both the API item
 // shape ({ timestamp, rating, note }) and the mock shape ({ date, rating,
@@ -76,6 +77,7 @@ export default function MoodPage() {
   const [moodHistory, setMoodHistory] = useState<DisplayMoodEntry[]>(fallbackHistory);
   const [consecutiveLowMood, setConsecutiveLowMood] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [savedOffline, setSavedOffline] = useState(false);
 
   // Fetch the last 30 days of mood history for the current user. Newest-first
   // from the API. Falls back to mock data on failure or empty response.
@@ -108,10 +110,18 @@ export default function MoodPage() {
     fetchMoodHistory();
   }, [fetchMoodHistory]);
 
+  // When check-ins saved offline have been sent, refresh the history.
+  useEffect(() => {
+    const onSynced = () => fetchMoodHistory();
+    window.addEventListener("thriving-mama:mood-synced", onSynced);
+    return () => window.removeEventListener("thriving-mama:mood-synced", onSynced);
+  }, [fetchMoodHistory]);
+
   const handleSubmit = async () => {
     if (selectedRating === null) return;
 
     setError(null);
+    setSavedOffline(false);
 
     if (!user?.userId) {
       setError("You need to be signed in to save a check-in.");
@@ -148,8 +158,24 @@ export default function MoodPage() {
         setTimeout(() => setSubmitted(false), 6000);
       }
     } catch (err) {
-      console.error("Failed to save mood check-in:", err);
-      setError(t.saveError);
+      if (isNetworkError(err) && user?.userId && selectedRating !== null) {
+        // No connection: keep it on this phone and send it when she's back online.
+        queueCheckin(user.userId, {
+          rating: selectedRating,
+          note,
+          tags: selectedTags,
+          recordedAt: new Date().toISOString(),
+        });
+        setSavedOffline(true);
+        setSubmitted(true);
+        setSelectedRating(null);
+        setSelectedTags([]);
+        setNote("");
+        setTimeout(() => setSubmitted(false), 6000);
+      } else {
+        console.error("Failed to save mood check-in:", err);
+        setError(t.saveError);
+      }
     } finally {
       setLoading(false);
     }
@@ -206,7 +232,7 @@ export default function MoodPage() {
             <div className="text-center py-8">
               <span className="text-5xl">🌸</span>
               <p className="mt-4 font-semibold text-warm-gray-800">{t.thanks}</p>
-              <p className="text-sm text-warm-gray-500 mt-1">{t.thanksSub}</p>
+              <p className="text-sm text-warm-gray-500 mt-1">{savedOffline ? t.savedOffline : t.thanksSub}</p>
 
               {consecutiveLowMood && (
                 <div className="mt-6 text-left rounded-2xl border border-primary-100 bg-primary-50/60 p-5">

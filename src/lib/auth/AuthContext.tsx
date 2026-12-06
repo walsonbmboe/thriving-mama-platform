@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { configureAuth } from "./config";
 import { getCurrentUser, signOut as authSignOut, AuthUser, UserRole, getDashboardPath } from "./auth";
+import { clearAllMoodOutboxes } from "@/lib/mood/outbox";
 
 // Configure Amplify on module load
 configureAuth();
@@ -47,6 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  }, [refreshUser]);
 
  const logout = useCallback(async () => {
+ // Don't leave unsent mood check-ins on a shared phone.
+ clearAllMoodOutboxes();
  await authSignOut();
  setUser(null);
  window.location.href = "/login";

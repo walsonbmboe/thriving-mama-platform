@@ -41,6 +41,8 @@ interface MoodCheckinRequest {
   rating: number;
   note?: string;
   tags?: string[];
+  /** Set only for check-ins saved offline and sent later. */
+  recordedAt?: string;
 }
 
 interface MoodCheckinItem {
@@ -134,9 +136,26 @@ async function handlePost(event: HandlerEvent, userId: string) {
 
   const now = new Date().toISOString();
 
+  // Check-ins saved offline on the phone arrive later with the time she
+  // recorded them. Accept that time only if it's within the last 7 days and
+  // not in the future. Re-sending the same check-in overwrites the same record.
+  let recordedAt = now;
+  if (typeof data.recordedAt === "string") {
+    const t = Date.parse(data.recordedAt);
+    const sevenDays = 7 * 24 * 60 * 60 * 1000;
+    if (Number.isNaN(t) || t > Date.now() + 5 * 60 * 1000 || t < Date.now() - sevenDays) {
+      return {
+        statusCode: 400,
+        headers: CORS_HEADERS,
+        body: JSON.stringify({ error: "Invalid recordedAt: must be within the last 7 days" }),
+      };
+    }
+    recordedAt = new Date(t).toISOString();
+  }
+
   const item: MoodCheckinItem = {
     userId: data.userId,
-    timestamp: now,
+    timestamp: recordedAt,
     rating: data.rating,
     note: data.note ?? null,
     tags: data.tags ?? [],
